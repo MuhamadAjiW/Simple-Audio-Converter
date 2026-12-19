@@ -6,6 +6,7 @@
     "dev": "bun src/main.ts",
     "check": "tsc --noEmit",
     "models": "bun scripts/fetch-models.ts",
+    "voxcpm": "scripts/build-voxcpm.sh",
     "bundle": "bun scripts/bundle.ts"
   },
   "dependencies": {

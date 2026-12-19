@@ -1,0 +1,40 @@
+diff -ru a/src/llama-model-loader.cpp b/src/llama-model-loader.cpp
+--- a/src/llama-model-loader.cpp
++++ b/src/llama-model-loader.cpp
+@@ -514,7 +514,6 @@
+ 
+     // TODO: this is not very clever - figure out something better
+     template bool llama_model_loader::get_key_or_arr<std::array<int, 4>>(enum llm_kv kid, std::array<int, 4> & result, uint32_t n, bool required);
+-    template bool llama_model_loader::get_key_or_arr<std::array<uint32_t, 512>>(enum llm_kv kid, std::array<uint32_t, 512> & result, uint32_t n, bool required);
+     template bool llama_model_loader::get_key_or_arr<std::array<float, 512>>(enum llm_kv kid, std::array<float, 512> & result, uint32_t n, bool required);
+ 
+ 
+diff -ru a/src/llama-moe-slot.cpp b/src/llama-moe-slot.cpp
+--- a/src/llama-moe-slot.cpp
++++ b/src/llama-moe-slot.cpp
+@@ -31,6 +31,25 @@
+ #ifdef _WIN32
+ #include <fcntl.h>
+ #include <io.h>
++#ifndef NOMINMAX
++#define NOMINMAX
++#endif
++#include <windows.h>
++// The Windows port reads through these POSIX names; MoE slots are unused by dense models.
++struct iovec {
++    void * iov_base;
++    size_t iov_len;
++};
++static ssize_t pread(int fd, void * buf, size_t len, int64_t off) {
++    OVERLAPPED ov = {};
++    ov.Offset     = (DWORD) off;
++    ov.OffsetHigh = (DWORD) (off >> 32);
++    DWORD got     = 0;
++    if (!ReadFile((HANDLE) _get_osfhandle(fd), buf, (DWORD) len, &got, &ov)) {
++        return -1;
++    }
++    return (ssize_t) got;
++}
+ #else
+ #include <fcntl.h>
+ #include <sys/uio.h>
