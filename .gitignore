@@ -1,0 +1,7 @@
+/node_modules/
+/dist/
+/build/
+/vendor/
+/models/
+/out/
+.DS_Store

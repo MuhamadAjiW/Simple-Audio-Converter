@@ -1,0 +1,38 @@
+[
+  {
+    "path": "voxcpm2/base.gguf",
+    "url": "https://huggingface.co/DennisHuang648/VoxCPM2-GGUF/resolve/169f64d8b98bbaab1761e4ca3a83e6af653456cc/VoxCPM2-BaseLM-Q8_0.gguf",
+    "sha256": "0113177abd11303503bf0b705e1613ec5f0a8508cc74a7dfd0f99312b962a962",
+    "size": 1727309920
+  },
+  {
+    "path": "voxcpm2/acoustic.gguf",
+    "url": "https://huggingface.co/DennisHuang648/VoxCPM2-GGUF/resolve/169f64d8b98bbaab1761e4ca3a83e6af653456cc/VoxCPM2-Acoustic-F16.gguf",
+    "sha256": "5bde898488ad635ff55d24da53543768fa33d5e5cdc538ce190e5ef831038e85",
+    "size": 1825096352
+  },
+  {
+    "path": "cosyvoice/campplus.onnx",
+    "url": "https://huggingface.co/FunAudioLLM/Fun-CosyVoice3-0.5B-2512/resolve/29e01c4e8d000f4bcd70751be16fa94bf3d85a18/campplus.onnx",
+    "sha256": "a6ac6a63997761ae2997373e2ee1c47040854b4b759ea41ec48e4e42df0f4d73",
+    "size": 28303423
+  },
+  {
+    "path": "cosyvoice/speech_tokenizer_v3.onnx",
+    "url": "https://huggingface.co/FunAudioLLM/Fun-CosyVoice3-0.5B-2512/resolve/29e01c4e8d000f4bcd70751be16fa94bf3d85a18/speech_tokenizer_v3.onnx",
+    "sha256": "23236a74175dbdda47afc66dbadd5bcb41303c467a57c261cb8539ad9db9208d",
+    "size": 969451503
+  },
+  {
+    "path": "cosyvoice/flow.onnx",
+    "url": "https://huggingface.co/Lourdle/Fun-CosyVoice3-0.5B-2512_ONNX/resolve/77a2fcc7aaa535394a4de490c4d9a4c57cec8d33/flow_fp32.onnx",
+    "sha256": "cbcd99556e71c91229fc19ed7655133222a50c35dccbf3b74b0527f18ca024dd",
+    "size": 1335578680
+  },
+  {
+    "path": "cosyvoice/hift.onnx",
+    "url": "https://huggingface.co/Lourdle/Fun-CosyVoice3-0.5B-2512_ONNX/resolve/77a2fcc7aaa535394a4de490c4d9a4c57cec8d33/hift.onnx",
+    "sha256": "9831daaeda8662730c703cf3c763617e6a60bd04c23c4f07f595fd6a7601a6f1",
+    "size": 342661124
+  }
+]
