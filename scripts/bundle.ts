@@ -1,4 +1,4 @@
-import { copyFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import * as ResEdit from "resedit";
@@ -23,9 +23,16 @@ if (!existsSync(vendor) || readdirSync(vendor).length === 0) {
 }
 if (!existsSync(ort)) fail(`ONNX Runtime has no binding for ${name}. Run bun install.`);
 
-const out = join(repo, "dist", name, "WinVoice");
+const out = join(repo, "dist", name);
+const exe = join(out, target.exe);
 rmSync(out, { recursive: true, force: true });
-mkdirSync(out, { recursive: true });
+// The executable carries these and unpacks them on first start, as bin/ and ort/ by their last two path parts.
+const staged = join(out, "runtime");
+cpSync(vendor, join(staged, "bin"), { recursive: true });
+cpSync(ort, join(staged, "ort"), { recursive: true });
+const carried = ["bin", "ort"].flatMap((folder) =>
+  readdirSync(join(staged, folder)).map((file) => join(staged, folder, file)),
+);
 
 const build = Bun.spawnSync(
   [
@@ -33,24 +40,22 @@ const build = Bun.spawnSync(
     "build",
     "--compile",
     `--target=${target.bun}`,
+    "--asset-naming=[dir]/[name].[ext]",
     "src/main.ts",
     "src/server.ts",
+    ...carried,
     "--outfile",
-    join(out, target.exe),
+    exe,
   ],
   { cwd: repo, stdio: ["ignore", "inherit", "inherit"] },
 );
+rmSync(staged, { recursive: true, force: true });
 if (build.exitCode !== 0) fail(`bun build exited with code ${build.exitCode}`);
 if (name === "windows-x64") {
-  useIcon(join(out, target.exe));
-  useWindowsSubsystem(join(out, target.exe));
+  useIcon(exe);
+  useWindowsSubsystem(exe);
 }
-
-for (const file of ["LICENSE", "NOTICE"]) copyFileSync(join(repo, file), join(out, file));
-
-cpSync(vendor, join(out, "bin"), { recursive: true });
-cpSync(ort, join(out, "ort"), { recursive: true });
-console.log(`Bundled ${out}`);
+console.log(`Bundled ${exe}, ${Math.round(statSync(exe).size / 1e6)} MB`);
 
 /** Replaces Bun's icon with the app's, for Explorer, the taskbar and the window. */
 function useIcon(exe: string) {
