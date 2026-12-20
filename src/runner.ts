@@ -3,7 +3,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { convertLaunch } from "./convert/launch.ts";
-import type { Launch } from "./jobs.ts";
+import type { Launch, Progress, Task, Watch } from "./jobs.ts";
 import { root } from "./paths.ts";
 import { speakLaunch } from "./speak.ts";
 
@@ -13,12 +13,15 @@ export type Upload =
   | { kind: "convert"; source: Uint8Array; voice: Uint8Array };
 
 export type Outcome =
-  | { kind: "done"; wav: Uint8Array<ArrayBuffer> }
+  | { kind: "done"; wav: Uint8Array<ArrayBuffer>; device: string | null; marks: number[] }
   | { kind: "busy" }
   | { kind: "cancelled" }
   | { kind: "failed"; message: string };
 
-type State = { phase: "idle" } | { phase: "starting" } | { phase: "running"; child: Subprocess };
+type State =
+  | { phase: "idle" }
+  | { phase: "starting" }
+  | { phase: "running"; child: Subprocess; watch: Watch };
 
 let state: State = { phase: "idle" };
 
@@ -32,13 +35,16 @@ export async function run(upload: Upload, signal: AbortSignal): Promise<Outcome>
   try {
     tmp = await mkdtemp(join(tmpdir(), "win-voice-"));
     const out = join(tmp, "out.wav");
-    let launch: Launch | undefined = await prepare(upload, tmp, out);
+    const { launch: first, watch } = await prepare(upload, tmp, out);
     let failure = "";
-    for (; launch; launch = launch.fallback) {
+    for (let launch: Launch | undefined = first; launch; launch = launch.fallback) {
       if (signal.aborted) return { kind: "cancelled" };
-      const { code, tail } = await spawn(launch, signal);
+      const { code, tail } = await spawn(launch, watch, signal);
       if (signal.aborted) return { kind: "cancelled" };
-      if (code === 0) return { kind: "done", wav: await Bun.file(out).bytes() };
+      if (code === 0) {
+        const wav = await Bun.file(out).bytes();
+        return { kind: "done", wav, device: watch.progress().device, marks: watch.marks() };
+      }
       failure = tail || `Stopped with exit code ${code}`;
     }
     return { kind: "failed", message: failure };
@@ -50,12 +56,19 @@ export async function run(upload: Upload, signal: AbortSignal): Promise<Outcome>
   }
 }
 
+/** What the job in hand has done, or null when none runs. */
+export function progress(): Progress | null {
+  if (state.phase === "idle") return null;
+  if (state.phase === "starting") return { device: null, steps: 0, done: 0, now: null };
+  return state.watch.progress();
+}
+
 /** Kills the running job, so no child outlives the app. */
 export function stop() {
   if (state.phase === "running") state.child.kill();
 }
 
-async function spawn(launch: Launch, signal: AbortSignal): Promise<{ code: number; tail: string }> {
+async function spawn(launch: Launch, watch: Watch, signal: AbortSignal): Promise<{ code: number; tail: string }> {
   const child = Bun.spawn(launch.argv, {
     cwd: root,
     env: { ...process.env, ...launch.env },
@@ -64,18 +77,18 @@ async function spawn(launch: Launch, signal: AbortSignal): Promise<{ code: numbe
     stderr: "pipe",
     windowsHide: true,
   });
-  state = { phase: "running", child };
+  state = { phase: "running", child, watch };
   const kill = () => child.kill();
   signal.addEventListener("abort", kill, { once: true });
   try {
-    const [code, tail] = await Promise.all([child.exited, lastLines(child.stderr)]);
+    const [code, tail] = await Promise.all([child.exited, lastLines(child.stderr, watch)]);
     return { code, tail };
   } finally {
     signal.removeEventListener("abort", kill);
   }
 }
 
-async function prepare(upload: Upload, tmp: string, out: string): Promise<Launch> {
+async function prepare(upload: Upload, tmp: string, out: string): Promise<Task> {
   const voice = join(tmp, "voice.wav");
   await Bun.write(voice, upload.voice);
   if (upload.kind === "speak") return speakLaunch({ text: upload.text, voice }, out, tmp);
@@ -84,8 +97,8 @@ async function prepare(upload: Upload, tmp: string, out: string): Promise<Launch
   return convertLaunch({ source, voice }, out);
 }
 
-/** Echoes the child's stderr to ours and returns its last lines. */
-async function lastLines(stream: ReadableStream<Uint8Array>): Promise<string> {
+/** Echoes the child's stderr to ours, hands each line to the watch, and returns the last lines that were not progress. */
+async function lastLines(stream: ReadableStream<Uint8Array>, watch: Watch): Promise<string> {
   const decoder = new TextDecoder();
   let lines: string[] = [];
   let partial = "";
@@ -96,8 +109,9 @@ async function lastLines(stream: ReadableStream<Uint8Array>): Promise<string> {
     } catch {}
     const parts = (partial + decoder.decode(chunk, { stream: true })).split(/[\r\n]+/);
     partial = parts.pop() ?? "";
-    lines = [...lines, ...parts.filter((line) => line.trim())].slice(-tailLines);
+    const kept = parts.filter((line) => line.trim() && !watch.read(line));
+    lines = [...lines, ...kept].slice(-tailLines);
   }
-  if (partial.trim()) lines = [...lines, partial].slice(-tailLines);
+  if (partial.trim() && !watch.read(partial)) lines = [...lines, partial].slice(-tailLines);
   return lines.join("\n");
 }
