@@ -9,6 +9,9 @@ export type Model = { path: string; url: string; sha256: string; size: number };
 
 export const models: Model[] = pinned;
 
+/** A download whose hash did not match, so its part was deleted. */
+export class Damaged extends Error {}
+
 // A connection that sends nothing for this long counts as lost.
 const STALL_MS = 30_000;
 
@@ -82,7 +85,7 @@ export async function fetchModel(model: Model, report: (bytes: number) => void =
   const digest = hash.digest("hex");
   if (digest !== model.sha256) {
     await rm(part);
-    throw new Error(`${model.path} arrived damaged and was deleted. Retry downloads it again.`);
+    throw new Damaged(`${model.path} arrived damaged and was deleted. Retry downloads it again.`);
   }
   await rename(part, file);
 }
