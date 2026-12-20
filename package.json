@@ -7,7 +7,8 @@
     "check": "tsc --noEmit -p tsconfig.check.json",
     "models": "bun scripts/fetch-models.ts",
     "voxcpm": "scripts/build-voxcpm.sh",
-    "bundle": "bun scripts/bundle.ts"
+    "bundle": "bun scripts/bundle.ts",
+    "icon": "bun scripts/icon.ts"
   },
   "dependencies": {
     "onnxruntime-common": "1.31.1",
@@ -15,7 +16,9 @@
     "webview-bun": "2.4.0"
   },
   "devDependencies": {
+    "@resvg/resvg-js": "2.6.2",
     "@types/bun": "latest",
+    "resedit": "2.0.3",
     "typescript": "^5.9.0"
   }
 }
