@@ -287,8 +287,10 @@ h1 {
 .editor textarea {
   display: block;
   width: 100%;
-  min-height: 104px;
-  max-height: 260px;
+  /* The rest of Speak takes about 400px, so the box stops before it pushes the button off the window. */
+  --text-max: max(52px, calc(100dvh / var(--zoom) - 400px));
+  min-height: min(104px, var(--text-max));
+  max-height: var(--text-max);
   padding: 2px 0 14px;
   border: 0;
   outline: none;
@@ -949,7 +951,6 @@ a.icon-button {
     display: grid;
     max-width: 960px;
     height: calc(100dvh / var(--zoom) - 56px);
-    min-height: 560px;
     grid-template: auto minmax(0, max-content) / minmax(0, 1fr) minmax(0, 0fr);
     align-content: center;
     gap: 16px 0;
@@ -995,6 +996,7 @@ a.icon-button {
     flex-direction: column;
   }
   .editor textarea {
+    min-height: min(104px, var(--text-max));
     max-height: none;
     flex-shrink: 1;
   }
@@ -1046,6 +1048,9 @@ a.icon-button {
   }
   .terms {
     height: calc(100dvh / var(--zoom) - 124px);
+  }
+  .editor textarea {
+    --text-max: max(52px, calc(100dvh - 470px));
   }
   .editor,
   .slot,
