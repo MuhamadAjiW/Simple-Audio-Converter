@@ -27,14 +27,20 @@ function ask(text: string, flags: number): number {
 }
 
 function missing(): string[] {
-  return libraries.filter((name) => {
-    try {
-      dlopen(name, {}).close();
-      return false;
-    } catch {
-      return true;
-    }
+  // Bun's dlopen refuses a library opened without a symbol, so Windows loads each one itself.
+  const { symbols, close } = dlopen("kernel32.dll", {
+    LoadLibraryW: { args: [FFIType.ptr], returns: FFIType.ptr },
+    FreeLibrary: { args: [FFIType.ptr], returns: FFIType.i32 },
   });
+  try {
+    return libraries.filter((name) => {
+      const handle = symbols.LoadLibraryW(ptr(Buffer.from(`${name}\0`, "utf16le")));
+      if (handle) symbols.FreeLibrary(handle);
+      return !handle;
+    });
+  } finally {
+    close();
+  }
 }
 
 /** Installs the Microsoft Visual C++ Runtime from Microsoft when it is missing, or exits. */
