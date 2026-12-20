@@ -41,7 +41,7 @@ function missing(): string[] {
 export async function ensureRuntime() {
   if (missing().length === 0) return;
   const answer = ask(
-    "Win Voice needs the Microsoft Visual C++ Runtime.\n\nDownload and install it from Microsoft now?",
+    "Win Voice needs the Microsoft Visual C++ Runtime.\n\nDownload Microsoft's installer now? It shows Microsoft's license terms before it installs.",
     OK_CANCEL | INFO_ICON,
   );
   if (answer !== OK) process.exit(1);
@@ -50,8 +50,10 @@ export async function ensureRuntime() {
     if (!response.ok) throw new Error(`The download answered ${response.status}`);
     const path = join(tmpdir(), "vc_redist.x64.exe");
     await Bun.write(path, response);
-    const code = await Bun.spawn([path, "/install", "/passive", "/norestart"]).exited;
-    // 3010 asks for a restart, and 1638 means a newer version is already installed.
+    // The installer's own window shows Microsoft's license terms for the person to accept.
+    const code = await Bun.spawn([path, "/install", "/norestart"]).exited;
+    // 3010 asks for a restart, 1638 means a newer version is already installed, and 1602 is a refusal.
+    if (code === 1602) process.exit(1);
     if (![0, 3010, 1638].includes(code)) throw new Error(`The installer stopped with code ${code}`);
   } catch (error) {
     ask(`The runtime could not be installed.\n\n${(error as Error).message}`, ERROR_ICON);

@@ -11,6 +11,7 @@ declare module "webview-bun" {
     readonly unsafeHandle: unknown;
     title: string;
     size: { width: number; height: number; hint: SizeHint };
+    bind(name: string, callback: (...args: unknown[]) => unknown): void;
     navigate(url: string): void;
     run(): void;
   }

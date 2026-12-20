@@ -1,7 +1,8 @@
 import { readWav } from "./audio.ts";
 import page from "./page.html";
 import { compiled } from "./paths.ts";
-import { type Outcome, run, stop, type Upload } from "./runner.ts";
+import { type Outcome, progress, run, stop, type Upload } from "./runner.ts";
+import { accept, accepted, terms } from "./terms.ts";
 
 const port = 47860;
 
@@ -33,7 +34,13 @@ async function convert(form: FormData): Promise<Upload> {
 function respond(outcome: Outcome): Response {
   switch (outcome.kind) {
     case "done":
-      return new Response(outcome.wav, { headers: { "content-type": "audio/wav" } });
+      return new Response(outcome.wav, {
+        headers: {
+          "content-type": "audio/wav",
+          "x-device": encodeURIComponent(outcome.device ?? ""),
+          "x-marks": outcome.marks.map((mark) => mark.toFixed(3)).join(","),
+        },
+      });
     case "busy":
       return new Response("Another job is running. Wait for it, or cancel it.", { status: 409 });
     case "cancelled":
@@ -45,6 +52,7 @@ function respond(outcome: Outcome): Response {
 
 function job(parse: (form: FormData) => Promise<Upload>) {
   return async (request: Request) => {
+    if (!(await accepted())) return new Response("Accept the license first", { status: 403 });
     try {
       const upload = await parse(await request.formData());
       return respond(await run(upload, request.signal));
@@ -65,6 +73,20 @@ function serve(port: number) {
       "/": page,
       "/api/speak": { POST: job(speak) },
       "/api/convert": { POST: job(convert) },
+      "/api/progress": { GET: () => Response.json(progress()) },
+      "/api/terms": {
+        GET: async () => Response.json({ accepted: await accepted(), ...terms }),
+        POST: async () => {
+          await accept();
+          return new Response(null, { status: 204 });
+        },
+      },
+      "/api/quit": {
+        POST: () => {
+          parent.postMessage({ kind: "exit" });
+          return new Response(null, { status: 204 });
+        },
+      },
     },
   });
 }
@@ -79,7 +101,7 @@ function listen() {
 }
 
 /** Messages between this server and the window, which runs on the main thread. */
-export type FromServer = { kind: "ready"; url: string } | { kind: "stopped" };
+export type FromServer = { kind: "ready"; url: string } | { kind: "stopped" } | { kind: "exit" };
 export type ToServer = { kind: "quit" };
 
 const parent = globalThis as unknown as {
