@@ -4,8 +4,16 @@ import { paragraphsOf } from "./text.ts";
 
 type View = "speak" | "convert";
 
-/** A sound the page holds: its WAV bytes, an address to play them from, and its loudness for drawing. */
-type Sound = { name: string; wav: Blob; url: string; peaks: Float32Array; duration: number };
+/** A sound the page holds: its samples, its WAV bytes, an address to play them from, and its loudness for drawing. */
+type Sound = {
+  name: string;
+  samples: Float32Array;
+  rate: number;
+  wav: Blob;
+  url: string;
+  peaks: Float32Array;
+  duration: number;
+};
 
 /** A finished job: the sound it made and what the page shows beside it. */
 type Take = {
@@ -86,7 +94,15 @@ async function decode(blob: Blob, name: string): Promise<Sound> {
       for (let i = 0; i < data.length; i++) samples[i]! += data[i]! / buffer.numberOfChannels;
     }
     const wav = new Blob([writeWav({ rate: buffer.sampleRate, samples })], { type: "audio/wav" });
-    return { name, wav, url: URL.createObjectURL(wav), peaks: peaksOf(samples), duration: buffer.duration };
+    return {
+      name,
+      samples,
+      rate: buffer.sampleRate,
+      wav,
+      url: URL.createObjectURL(wav),
+      peaks: peaksOf(samples),
+      duration: buffer.duration,
+    };
   } finally {
     void context.close();
   }
@@ -153,6 +169,10 @@ class Player {
   private readonly toggle: HTMLButtonElement;
   private readonly time: HTMLElement;
   private readonly dots: HTMLElement[] = [];
+  private readonly span: number;
+  private from = 0;
+  /** Called when the window of the sound that is used moves. */
+  onWindow: () => void = () => {};
 
   constructor(
     private readonly sound: Sound,
@@ -172,12 +192,9 @@ class Player {
     this.seek.value = "0";
     this.seek.setAttribute("aria-label", `Position in ${sound.name}`);
     this.wave = h("div", "wave");
-    if (options.used && sound.duration > options.used) {
-      const used = h("div", "used", h("b", "", `${options.used} s`));
-      used.style.width = `calc(${(options.used / sound.duration) * 100}% + 8px)`;
-      this.wave.append(used);
-    }
     this.wave.append(bars, played, h("div", "playhead"), this.seek);
+    this.span = options.used && sound.duration > options.used ? options.used : 0;
+    if (this.span) this.wave.append(this.windowBox(this.span));
     if (options.marks?.length) {
       const marks = h("div", "marks");
       for (const mark of options.marks) {
@@ -208,6 +225,68 @@ class Player {
       this.toggle.replaceChildren(icon("play", true));
       this.toggle.setAttribute("aria-label", "Play");
     };
+  }
+
+  /** Where the window of the sound that is used starts, in seconds. */
+  get start() {
+    return this.from;
+  }
+
+  /** The box over the part of the sound that is used, which drags along the waveform. */
+  private windowBox(span: number) {
+    const duration = this.sound.duration;
+    const box = h("div", "used", h("b", "", `${span} s`));
+    box.style.width = `calc(${(span / duration) * 100}% + 8px)`;
+    box.tabIndex = 0;
+    box.setAttribute("role", "slider");
+    box.setAttribute("aria-label", `The ${span} s of ${this.sound.name} that is used`);
+    box.setAttribute("aria-valuemin", "0");
+    box.setAttribute("aria-valuemax", String(Math.floor(duration - span)));
+    const place = (at: number) => {
+      this.from = Math.max(0, Math.min(duration - span, at));
+      box.style.left = `calc(${(this.from / duration) * 100}% - 4px)`;
+      box.setAttribute("aria-valuenow", String(Math.round(this.from)));
+      box.setAttribute("aria-valuetext", `From ${clock(this.from)}`);
+      this.onWindow();
+    };
+    place(0);
+    box.onpointerdown = (down) => {
+      down.preventDefault();
+      box.setPointerCapture(down.pointerId);
+      const rect = this.wave.getBoundingClientRect();
+      const before = this.from;
+      let dragged = false;
+      box.classList.add("held");
+      box.onpointermove = (move) => {
+        const dx = move.clientX - down.clientX;
+        if (Math.abs(dx) > 3) dragged = true;
+        if (dragged) place(before + (dx / rect.width) * duration);
+      };
+      box.onpointerup = (up) => {
+        box.onpointermove = null;
+        box.onpointerup = null;
+        box.classList.remove("held");
+        // A click without a drag seeks, as it does on the rest of the waveform.
+        this.audio.currentTime = dragged ? this.from : ((up.clientX - rect.left) / rect.width) * duration;
+        this.paint();
+      };
+    };
+    box.onkeydown = (event) => {
+      const step = event.shiftKey ? 2 : 0.5;
+      const moves: Record<string, number> = {
+        ArrowLeft: this.from - step,
+        ArrowRight: this.from + step,
+        Home: 0,
+        End: duration,
+      };
+      const to = moves[event.key];
+      if (to === undefined) return;
+      event.preventDefault();
+      place(to);
+      this.audio.currentTime = this.from;
+      this.paint();
+    };
+    return box;
   }
 
   play() {
@@ -373,6 +452,21 @@ class Slot {
     return this.state.phase === "ready" ? this.state.sound : null;
   }
 
+  /** Where the part of the sound that is used starts, in seconds. */
+  get start(): number {
+    return this.state.phase === "ready" ? this.state.player.start : 0;
+  }
+
+  /** The WAV to send: the part of the sound that is used, or all of it. */
+  upload(): Blob | null {
+    const sound = this.sound;
+    if (!sound) return null;
+    if (!this.used || sound.duration <= this.used) return sound.wav;
+    const from = Math.round(this.start * sound.rate);
+    const samples = sound.samples.subarray(from, from + this.used * sound.rate);
+    return new Blob([writeWav({ rate: sound.rate, samples })], { type: "audio/wav" });
+  }
+
   private set(state: SlotState) {
     if (this.state.phase === "ready") {
       this.state.player.stop();
@@ -387,7 +481,9 @@ class Slot {
     this.set({ phase: "decoding" });
     try {
       const sound = await decode(blob, name);
-      this.set({ phase: "ready", sound, player: new Player(sound, { used: this.used }) });
+      const player = new Player(sound, { used: this.used });
+      player.onWindow = () => this.changed();
+      this.set({ phase: "ready", sound, player });
     } catch {
       this.set({ phase: "empty" });
       fail(`${name} has no sound this app can read.`);
@@ -555,6 +651,11 @@ class Job {
     return this.run.phase === "running";
   }
 
+  /** Whether every input has something in it. */
+  private complete(): boolean {
+    return (!this.text || Boolean(this.text.value.trim())) && this.slots.every((slot) => slot.sound);
+  }
+
   private inputs(): FormData | null {
     const body = new FormData();
     if (this.text) {
@@ -562,8 +663,9 @@ class Job {
       body.set("text", this.text.value);
     }
     for (const slot of this.slots) {
-      if (!slot.sound) return null;
-      body.set(slot.name, slot.sound.wav, `${slot.name}.wav`);
+      const wav = slot.upload();
+      if (!wav) return null;
+      body.set(slot.name, wav, `${slot.name}.wav`);
     }
     return body;
   }
@@ -775,12 +877,12 @@ class Job {
       $(counts, ".parts").textContent =
         `${plural(paragraphs.length, "paragraph", "paragraphs")} · ${plural(parts, "part", "parts")}`;
     }
-    const voice = this.slots.find((slot) => slot.name === "voice")?.sound;
+    const slot = this.slots.find((each) => each.name === "voice");
     $(this.view, ".actions .hint").textContent =
       this.kind === "convert"
         ? "Keeps the words and timing, changes the voice"
-        : voice && voice.duration > VOICE_SECONDS
-          ? `Uses the first ${VOICE_SECONDS} s of the voice`
+        : slot?.sound && slot.sound.duration > VOICE_SECONDS
+          ? `Uses ${VOICE_SECONDS} s of the voice, from ${clock(slot.start)}`
           : "";
     if (this.run.phase === "running") {
       this.button.replaceChildren(
@@ -792,7 +894,7 @@ class Job {
     } else {
       this.button.replaceChildren(this.kind === "speak" ? "Speak" : "Convert");
       this.button.classList.remove("cancel");
-      this.button.disabled = elsewhere || !this.inputs();
+      this.button.disabled = elsewhere || !this.complete();
     }
     const again = this.outcome.querySelector<HTMLButtonElement>('[aria-label="Speak again"]');
     if (again) again.disabled = jobs.some((job) => job.running);
