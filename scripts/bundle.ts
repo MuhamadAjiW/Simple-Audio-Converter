@@ -1,4 +1,15 @@
-import { copyFileSync, cpSync, existsSync, linkSync, mkdirSync, readdirSync, rmSync, statSync } from "node:fs";
+import {
+  copyFileSync,
+  cpSync,
+  existsSync,
+  linkSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { dirname, join } from "node:path";
 import { parseArgs } from "node:util";
 import models from "./models.json";
@@ -33,10 +44,20 @@ rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 
 const build = Bun.spawnSync(
-  [process.execPath, "build", "--compile", `--target=${target.bun}`, "src/main.ts", "--outfile", join(out, target.exe)],
+  [
+    process.execPath,
+    "build",
+    "--compile",
+    `--target=${target.bun}`,
+    "src/main.ts",
+    "src/server.ts",
+    "--outfile",
+    join(out, target.exe),
+  ],
   { cwd: repo, stdio: ["ignore", "inherit", "inherit"] },
 );
 if (build.exitCode !== 0) fail(`bun build exited with code ${build.exitCode}`);
+if (name === "windows-x64") useWindowsSubsystem(join(out, target.exe));
 
 cpSync(vendor, join(out, "bin"), { recursive: true });
 cpSync(ort, join(out, "ort"), { recursive: true });
@@ -53,6 +74,19 @@ for (const { path } of models) {
   }
 }
 console.log(`Bundled ${out}${copied ? `, ${copied} models copied instead of linked` : ""}`);
+
+/** Marks the executable as a windowed app, so Windows opens no console beside the window. */
+function useWindowsSubsystem(exe: string) {
+  const bytes = readFileSync(exe);
+  const pe = bytes.readUInt32LE(0x3c);
+  const optional = pe + 24;
+  if (bytes.toString("latin1", pe, pe + 4) !== "PE\0\0" || bytes.readUInt16LE(optional) !== 0x20b) {
+    fail(`${exe} is not a 64-bit Windows executable`);
+  }
+  // Bun cannot set the subsystem when it cross-compiles; it sits 68 bytes into the PE32+ optional header.
+  bytes.writeUInt16LE(2, optional + 68);
+  writeFileSync(exe, bytes);
+}
 
 function fail(message: string): never {
   console.error(message);

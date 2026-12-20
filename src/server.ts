@@ -1,7 +1,7 @@
 import { readWav } from "./audio.ts";
 import page from "./page.html";
 import { compiled } from "./paths.ts";
-import { type Outcome, run, type Upload } from "./runner.ts";
+import { type Outcome, run, stop, type Upload } from "./runner.ts";
 
 const port = 47860;
 
@@ -78,20 +78,19 @@ function listen() {
   }
 }
 
-function open(url: string) {
-  const argv =
-    process.platform === "win32"
-      ? ["cmd", "/c", "start", "", url]
-      : process.platform === "darwin"
-        ? ["open", url]
-        : ["xdg-open", url];
-  try {
-    Bun.spawn(argv, { stdio: ["ignore", "ignore", "ignore"] });
-  } catch {}
-}
+/** Messages between this server and the window, which runs on the main thread. */
+export type FromServer = { kind: "ready"; url: string } | { kind: "stopped" };
+export type ToServer = { kind: "quit" };
+
+const parent = globalThis as unknown as {
+  postMessage(message: FromServer): void;
+  onmessage: ((event: MessageEvent<ToServer>) => void) | null;
+};
 
 const server = listen();
-const url = `http://127.0.0.1:${server.port}/`;
-console.log(`Win Voice is running at ${url}`);
-console.log("Close this window to quit.");
-open(url);
+parent.onmessage = ({ data }) => {
+  if (data.kind !== "quit") return;
+  stop();
+  parent.postMessage({ kind: "stopped" });
+};
+parent.postMessage({ kind: "ready", url: `http://127.0.0.1:${server.port}/` });

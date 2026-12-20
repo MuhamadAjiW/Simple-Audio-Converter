@@ -50,6 +50,11 @@ export async function run(upload: Upload, signal: AbortSignal): Promise<Outcome>
   }
 }
 
+/** Kills the running job, so no child outlives the app. */
+export function stop() {
+  if (state.phase === "running") state.child.kill();
+}
+
 async function spawn(launch: Launch, signal: AbortSignal): Promise<{ code: number; tail: string }> {
   const child = Bun.spawn(launch.argv, {
     cwd: root,
@@ -57,6 +62,7 @@ async function spawn(launch: Launch, signal: AbortSignal): Promise<{ code: numbe
     stdin: "ignore",
     stdout: "ignore",
     stderr: "pipe",
+    windowsHide: true,
   });
   state = { phase: "running", child };
   const kill = () => child.kill();
@@ -84,7 +90,10 @@ async function lastLines(stream: ReadableStream<Uint8Array>): Promise<string> {
   let lines: string[] = [];
   let partial = "";
   for await (const chunk of stream) {
-    process.stderr.write(chunk);
+    // A windowed app on Windows has no console to write to.
+    try {
+      process.stderr.write(chunk);
+    } catch {}
     const parts = (partial + decoder.decode(chunk, { stream: true })).split(/[\r\n]+/);
     partial = parts.pop() ?? "";
     lines = [...lines, ...parts.filter((line) => line.trim())].slice(-tailLines);

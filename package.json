@@ -4,14 +4,15 @@
   "type": "module",
   "scripts": {
     "dev": "bun src/main.ts",
-    "check": "tsc --noEmit",
+    "check": "tsc --noEmit -p tsconfig.check.json",
     "models": "bun scripts/fetch-models.ts",
     "voxcpm": "scripts/build-voxcpm.sh",
     "bundle": "bun scripts/bundle.ts"
   },
   "dependencies": {
     "onnxruntime-common": "1.31.1",
-    "onnxruntime-node": "1.31.1"
+    "onnxruntime-node": "1.31.1",
+    "webview-bun": "2.4.0"
   },
   "devDependencies": {
     "@types/bun": "latest",
