@@ -1,5 +1,6 @@
 import { writeWav } from "./audio.ts";
 import type { Progress } from "./jobs.ts";
+import { defaults, MAX_SEED, ranges, type Settings } from "./settings.ts";
 import { paragraphsOf } from "./text.ts";
 
 type View = "speak" | "convert";
@@ -651,9 +652,14 @@ class Job {
     return this.run.phase === "running";
   }
 
+  /** The slots this job sends: Speak with a voice made from a description sends none. */
+  private get needed(): Slot[] {
+    return this.kind === "speak" && settings.voice === "description" ? [] : this.slots;
+  }
+
   /** Whether every input has something in it. */
   private complete(): boolean {
-    return (!this.text || Boolean(this.text.value.trim())) && this.slots.every((slot) => slot.sound);
+    return (!this.text || Boolean(this.text.value.trim())) && this.needed.every((slot) => slot.sound);
   }
 
   private inputs(): FormData | null {
@@ -661,8 +667,9 @@ class Job {
     if (this.text) {
       if (!this.text.value.trim()) return null;
       body.set("text", this.text.value);
+      body.set("settings", JSON.stringify(settings));
     }
-    for (const slot of this.slots) {
+    for (const slot of this.needed) {
       const wav = slot.upload();
       if (!wav) return null;
       body.set(slot.name, wav, `${slot.name}.wav`);
@@ -877,7 +884,8 @@ class Job {
       $(counts, ".parts").textContent =
         `${plural(paragraphs.length, "paragraph", "paragraphs")} · ${plural(parts, "part", "parts")}`;
     }
-    const slot = this.slots.find((each) => each.name === "voice");
+    const slot = this.needed.find((each) => each.name === "voice");
+    if (this.kind === "speak") $(this.view, '.slot[data-name="voice"]').hidden = !slot;
     $(this.view, ".actions .hint").textContent =
       this.kind === "convert"
         ? "Keeps the words and timing, changes the voice"
@@ -902,6 +910,7 @@ class Job {
 }
 
 function go(view: View) {
+  $(document, ".terms").hidden = true;
   for (const section of document.querySelectorAll<HTMLElement>(".view")) {
     section.hidden = section.dataset.view !== view;
   }
@@ -935,12 +944,109 @@ function startApp() {
     applyTheme();
   };
   go(localStorage.getItem("view") === "convert" ? "convert" : "speak");
+  setupSheet();
+  setupHelp();
+}
+
+/** Speak's settings, as the sheet shows them and the server last saved them. */
+let settings: Settings = { ...defaults };
+let saveTimer = 0;
+
+function change(patch: Partial<Settings>) {
+  settings = { ...settings, ...patch };
+  renderSheet();
+  for (const job of jobs) job.render();
+  clearTimeout(saveTimer);
+  saveTimer = window.setTimeout(async () => {
+    const response = await fetch("/api/settings", { method: "PUT", body: JSON.stringify(settings) }).catch(() => null);
+    if (!response?.ok) fail("The settings could not be saved.");
+  }, 300);
+}
+
+const sheet = $(document, ".sheet");
+const gear = $<HTMLButtonElement>(document, ".gear");
+const labels: Record<keyof typeof ranges, (value: number) => string> = {
+  guidance: (value) => value.toFixed(1),
+  steps: (value) => plural(value, "step", "steps"),
+  pause: (value) => `${value.toFixed(1)} s`,
+};
+
+function openSheet(open: boolean) {
+  sheet.hidden = !open;
+  gear.setAttribute("aria-expanded", String(open));
+  gear.classList.toggle("on", open);
+}
+
+/** Shows the settings, leaving alone the field being typed in. */
+function renderSheet() {
+  for (const input of sheet.querySelectorAll<HTMLInputElement>("input[data-key]")) {
+    const key = input.dataset.key as keyof Settings;
+    if (input !== document.activeElement || input.type === "range") input.value = String(settings[key]);
+    const label = input.closest(".field")?.querySelector("b");
+    if (label && key in labels) label.textContent = labels[key as keyof typeof ranges](Number(settings[key]));
+  }
+  for (const group of sheet.querySelectorAll<HTMLElement>(".segments[data-key]")) {
+    const value = settings[group.dataset.key as keyof Settings];
+    for (const button of group.querySelectorAll<HTMLElement>("button")) button.classList.toggle("on", button.dataset.value === value);
+  }
+  const description = $<HTMLInputElement>(document, 'input[name="description"]');
+  if (description !== document.activeElement) description.value = settings.description;
+}
+
+function setupSheet() {
+  for (const input of sheet.querySelectorAll<HTMLInputElement>('input[type="range"]')) {
+    const range = ranges[input.dataset.key as keyof typeof ranges];
+    input.min = String(range.min);
+    input.max = String(range.max);
+    input.step = String(range.step);
+    input.oninput = () => change({ [input.dataset.key!]: Number(input.value) });
+  }
+  const seed = $<HTMLInputElement>(sheet, 'input[data-key="seed"]');
+  seed.max = String(MAX_SEED);
+  seed.oninput = () => {
+    const value = Number(seed.value);
+    if (Number.isInteger(value) && value >= 0 && value <= MAX_SEED) change({ seed: value });
+  };
+  seed.onblur = () => renderSheet();
+  $(sheet, ".new-seed").onclick = () => change({ seed: Math.floor(Math.random() * MAX_SEED) });
+  for (const group of sheet.querySelectorAll<HTMLElement>(".segments[data-key]")) {
+    for (const button of group.querySelectorAll<HTMLElement>("button")) {
+      button.onclick = () => change({ [group.dataset.key!]: button.dataset.value });
+    }
+  }
+  $(sheet, ".reset").onclick = () => change(defaults);
+  $(sheet, ".close").onclick = () => openSheet(false);
+  gear.onclick = () => openSheet(sheet.hidden);
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !sheet.hidden) openSheet(false);
+  });
+  const description = $<HTMLInputElement>(document, 'input[name="description"]');
+  description.oninput = () => change({ description: description.value });
+  description.onblur = () => renderSheet();
+  renderSheet();
+}
+
+function setupHelp() {
+  const help = $(document, ".help");
+  $(document, ".help-button").hidden = false;
+  for (const link of help.querySelectorAll<HTMLElement>("[data-link]")) {
+    link.onclick = async () => {
+      const response = await fetch(`/api/open/${link.dataset.link}`, { method: "POST" }).catch(() => null);
+      if (!response?.ok) fail("The browser could not be opened.");
+    };
+  }
+  $(help, ".notices").onclick = () => {
+    help.hidePopover();
+    openSheet(false);
+    readTerms();
+  };
 }
 
 type Terms = { accepted: boolean; license: string; notice: string };
+let terms: Terms;
 
-/** The license and the notices, once, before anything else. */
-function showTerms(terms: Terms) {
+/** Fills the license screen, showing the license first. */
+function fillTerms() {
   const section = $(document, ".terms");
   const text = $(section, ".text");
   const tabs = [...section.querySelectorAll<HTMLButtonElement>(".segments button")];
@@ -951,7 +1057,27 @@ function showTerms(terms: Terms) {
   };
   for (const tab of tabs) tab.onclick = () => pick(tab.dataset.text as "license" | "notice");
   pick("license");
-  $(section, ".accept").onclick = async () => {
+  return section;
+}
+
+/** The license and the notices again, from the help popup, with only a way back. */
+function readTerms() {
+  const section = fillTerms();
+  const view = [...document.querySelectorAll<HTMLElement>(".view")].find((each) => !each.hidden)?.dataset.view as View;
+  for (const each of document.querySelectorAll<HTMLElement>(".view")) each.hidden = true;
+  section.classList.add("reading");
+  $(section, "h1").textContent = "License and notices";
+  section.hidden = false;
+  $(section, ".done").onclick = () => {
+    section.classList.remove("reading");
+    go(view);
+  };
+}
+
+/** The license and the notices, once, before anything else. */
+function showTerms() {
+  const section = fillTerms();
+  $(section, ".accept:not(.done)").onclick = async () => {
     const response = await fetch("/api/terms", { method: "POST" });
     if (response.ok) startApp();
     else fail("The choice could not be saved.");
@@ -975,6 +1101,8 @@ fit();
 addEventListener("resize", fit);
 applyTheme();
 dark.addEventListener("change", applyTheme);
-const terms = (await (await fetch("/api/terms")).json()) as Terms;
-if (terms.accepted) startApp();
-else showTerms(terms);
+terms = (await (await fetch("/api/terms")).json()) as Terms;
+if (terms.accepted) {
+  settings = (await (await fetch("/api/settings")).json()) as Settings;
+  startApp();
+} else showTerms();

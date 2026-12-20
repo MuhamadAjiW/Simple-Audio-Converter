@@ -1,7 +1,7 @@
 import { availableParallelism } from "node:os";
 import { join } from "node:path";
 import { type Pcm, readWav, writeWav } from "./audio.ts";
-import type { Task, Watch } from "./jobs.ts";
+import type { Job, Task, Watch } from "./jobs.ts";
 import { modelsDir, voxcpmDir } from "./paths.ts";
 import { paragraphsOf } from "./text.ts";
 
@@ -10,41 +10,57 @@ const VOICE_RATE = 16000;
 const VOICE_SECONDS = 10;
 
 /** Writes the voice and the text where the command reads them, and returns the command. */
-export async function speakLaunch(job: { text: string; voice: string }, out: string, tmp: string): Promise<Task> {
+export async function speakLaunch(job: Omit<Job & { kind: "speak" }, "kind">, out: string, tmp: string): Promise<Task> {
+  const { settings } = job;
   const paragraphs = paragraphsOf(job.text);
   if (paragraphs.length === 0) throw new Error("No text to read");
+  if (settings.voice === "sample" && !job.voice) throw new Error("No voice sample");
 
-  const voice = readWav(new Uint8Array(await Bun.file(job.voice).arrayBuffer()));
-  const head = { rate: voice.rate, samples: voice.samples.subarray(0, VOICE_SECONDS * voice.rate) };
-  const voicePath = join(tmp, "voice.wav");
   const textPath = join(tmp, "text.txt");
-  await Bun.write(voicePath, writeWav({ rate: VOICE_RATE, samples: resample(head, VOICE_RATE) }));
   // The command reads one part per line, and an empty line as a pause between paragraphs.
-  await Bun.write(textPath, `${paragraphs.map((parts) => parts.join("\n")).join("\n\n")}\n`);
+  const style = settings.description ? `(${settings.description}) ` : "";
+  await Bun.write(textPath, `${paragraphs.map((parts) => parts.map((part) => style + part).join("\n")).join("\n\n")}\n`);
+
+  const voiceArgs: string[] = [];
+  if (settings.voice === "sample" && job.voice) {
+    const voice = readWav(new Uint8Array(await Bun.file(job.voice).arrayBuffer()));
+    const head = { rate: voice.rate, samples: voice.samples.subarray(0, VOICE_SECONDS * voice.rate) };
+    const voicePath = join(tmp, "voice.wav");
+    await Bun.write(voicePath, writeWav({ rate: VOICE_RATE, samples: resample(head, VOICE_RATE) }));
+    voiceArgs.push("-r", voicePath);
+  }
 
   const argv = [
     join(voxcpmDir, process.platform === "win32" ? "voxcpm2-cli.exe" : "voxcpm2-cli"),
     "--text-file",
     textPath,
-    "-r",
-    voicePath,
+    ...voiceArgs,
     "-o",
     out,
+    "--cfg",
+    String(settings.guidance),
+    "--timesteps",
+    String(settings.steps),
+    "--seed",
+    String(settings.seed),
+    "--pause",
+    String(settings.pause),
     "--threads",
     String(Math.max(1, Math.floor(availableParallelism() / 2))),
     join(modelsDir, "voxcpm2", "base.gguf"),
     join(modelsDir, "voxcpm2", "acoustic.gguf"),
   ];
+  const watch = speakWatch(paragraphs, settings.pause);
+  if (settings.device === "cpu") return { launch: { argv: [...argv, "--cpu"] }, watch };
+  if (settings.device === "gpu") return { launch: { argv: [...argv, "--no-cpu-retry"] }, watch };
   // The command retries a failed GPU run itself; this covers a driver that kills the process.
-  return { launch: { argv, fallback: { argv: [...argv, "--cpu"] } }, watch: speakWatch(paragraphs) };
+  return { launch: { argv, fallback: { argv: [...argv, "--cpu"] } }, watch };
 }
 
-// The command's silence between paragraphs.
-const PAUSE = 0.4;
 const apis: Record<string, string> = { MTL: "Metal", Vulkan: "Vulkan", CUDA: "CUDA" };
 
 /** Follows the command's log: the device it loads, then one line per part with the part's length. */
-function speakWatch(paragraphs: string[][]): Watch {
+function speakWatch(paragraphs: string[][], pause: number): Watch {
   const parts = paragraphs.flat();
   // The parts that open a paragraph after the first, which the command delays by a pause.
   const opens = new Set<number>();
@@ -80,7 +96,7 @@ function speakWatch(paragraphs: string[][]): Watch {
     marks() {
       let at = 0;
       return lengths.map((length, index) => {
-        if (opens.has(index)) at += PAUSE;
+        if (opens.has(index)) at += pause;
         const start = at;
         at += length;
         return start;

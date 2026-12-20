@@ -28,6 +28,43 @@
       </button>
     </nav>
 
+    <button type="button" class="help-button" popovertarget="help" aria-label="Help and credits" title="Help and credits" hidden>
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" /><path d="M9.6 9.5a2.5 2.5 0 0 1 4.8 1c0 1.7-2.4 2-2.4 3.5M12 16.8v.2" /></svg>
+    </button>
+    <div class="help" id="help" popover>
+      <h2>Simple Audio Converter</h2>
+      <p class="lead">Free and open source under Apache 2.0.</p>
+      <div class="links">
+        <button type="button" class="link primary" data-link="issue"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" /><path d="M12 8v5M12 16.5v.2" /></svg>Report a problem<small>GitHub ↗</small></button>
+        <button type="button" class="link" data-link="repo"><svg viewBox="0 0 24 24"><path d="M8.5 8 4.5 12l4 4M15.5 8l4 4-4 4" /></svg>Source code<small>GitHub ↗</small></button>
+      </div>
+      <h3>Models</h3>
+      <ul class="credits">
+        <li><span>VoxCPM2 · OpenBMB</span><span>Apache 2.0</span></li>
+        <li><span>CosyVoice 3 · FunAudioLLM</span><span>Apache 2.0</span></li>
+      </ul>
+      <h3>Software</h3>
+      <ul class="credits">
+        <li><span>llama.cpp-omni</span><span>MIT</span></li>
+        <li><span>ONNX Runtime · Microsoft</span><span>MIT</span></li>
+        <li><span>webview-bun</span><span>MIT</span></li>
+        <li><span>Bun</span><span>MIT</span></li>
+        <li><span>Instrument Sans and Serif</span><span>OFL 1.1</span></li>
+      </ul>
+      <div class="foot"><span>Full license and notices</span><button type="button" class="text-button notices">Open</button></div>
+    </div>
+
+    <aside class="sheet" id="sheet" aria-label="Speech settings" hidden>
+      <div class="sheet-head"><h2>Speech settings</h2><button type="button" class="icon-button close" aria-label="Close" title="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" /></svg></button></div>
+      <div class="field"><span class="name">Voice</span><div class="segments" data-key="voice"><button type="button" data-value="sample">Sample</button><button type="button" data-value="description">Description only</button></div></div>
+      <label class="field"><span class="name">Guidance <b></b></span><input type="range" data-key="guidance" /></label>
+      <label class="field"><span class="name">Quality <b></b></span><input type="range" data-key="steps" /></label>
+      <div class="field"><label class="name" for="seed">Seed</label><div class="seed"><input id="seed" type="number" data-key="seed" min="0" step="1" /><button type="button" class="button quiet new-seed">New</button></div></div>
+      <label class="field"><span class="name">Pause between paragraphs <b></b></span><input type="range" data-key="pause" /></label>
+      <div class="field"><span class="name">Run on</span><div class="segments" data-key="device"><button type="button" data-value="auto">Auto</button><button type="button" data-value="gpu">GPU</button><button type="button" data-value="cpu">CPU</button></div></div>
+      <div class="foot"><span>Saved on this computer</span><button type="button" class="text-button reset">Reset</button></div>
+    </aside>
+
     <main>
       <section class="view" data-view="speak" hidden>
         <header class="head"><h1>Speak</h1><span class="device" hidden></span></header>
@@ -35,9 +72,13 @@
           <div class="card editor">
             <textarea name="text" rows="4" placeholder="Type or paste text"></textarea>
             <div class="counts" hidden><span class="chars"></span><span class="parts"></span></div>
+            <label class="style"><span class="chip">Voice</span><input name="description" maxlength="200" placeholder="Describe the voice, such as calm and slow" autocomplete="off" /></label>
           </div>
           <div class="card slot" data-name="voice" data-label="Voice sample"></div>
-          <div class="actions"><span class="hint"></span><button class="run" type="submit">Speak</button></div>
+          <div class="actions">
+            <span class="hint"></span>
+            <span class="go"><button type="button" class="icon-button gear" aria-label="Speech settings" title="Speech settings" aria-expanded="false" aria-controls="sheet"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z" /></svg></button><button class="run" type="submit">Speak</button></span>
+          </div>
         </form>
         <div class="side">
           <div class="outcome"></div>
@@ -69,6 +110,7 @@
           <div class="actions">
             <button type="button" class="decline">Decline</button>
             <button type="button" class="accept">Accept</button>
+            <button type="button" class="accept done">Close</button>
           </div>
         </div>
       </section>

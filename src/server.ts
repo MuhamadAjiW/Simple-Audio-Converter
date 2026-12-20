@@ -1,7 +1,11 @@
+import { mkdir } from "node:fs/promises";
+import { join } from "node:path";
 import { readWav } from "./audio.ts";
+import { openExternal } from "./open.ts";
 import page from "./page.html";
-import { compiled } from "./paths.ts";
+import { compiled, dataDir } from "./paths.ts";
 import { type Outcome, progress, run, stop, type Upload } from "./runner.ts";
+import { parseSettings, type Settings } from "./settings.ts";
 import { accept, accepted, terms } from "./terms.ts";
 
 const port = 47860;
@@ -24,8 +28,26 @@ function wav(form: FormData, name: string): Promise<Uint8Array> {
 async function speak(form: FormData): Promise<Upload> {
   const text = form.get("text");
   if (typeof text !== "string" || !text.trim()) throw new BadRequest("Missing text");
-  return { kind: "speak", text: text.trim(), voice: await wav(form, "voice") };
+  let settings: Settings;
+  try {
+    settings = parseSettings(JSON.parse(String(form.get("settings") ?? "{}")));
+  } catch {
+    throw new BadRequest("The settings are not JSON");
+  }
+  const voice = settings.voice === "sample" ? await wav(form, "voice") : null;
+  return { kind: "speak", text: text.trim(), voice, settings };
 }
+
+const settingsFile = () => join(dataDir(), "settings.json");
+
+async function loadSettings() {
+  const file = Bun.file(settingsFile());
+  return parseSettings((await file.exists()) ? await file.json().catch(() => null) : null);
+}
+
+/** The pages the help popup opens in the browser, and no others. */
+const repo = "https://github.com/MuhamadAjiW/Simple-Audio-Converter";
+const links: Record<string, string> = { issue: `${repo}/issues/new`, repo };
 
 async function convert(form: FormData): Promise<Upload> {
   return { kind: "convert", source: await wav(form, "source"), voice: await wav(form, "voice") };
@@ -74,6 +96,23 @@ function serve(port: number) {
       "/api/speak": { POST: job(speak) },
       "/api/convert": { POST: job(convert) },
       "/api/progress": { GET: () => Response.json(progress()) },
+      "/api/settings": {
+        GET: async () => Response.json(await loadSettings()),
+        PUT: async (request) => {
+          const settings = parseSettings(await request.json().catch(() => null));
+          await mkdir(dataDir(), { recursive: true });
+          await Bun.write(settingsFile(), JSON.stringify(settings, null, 2));
+          return Response.json(settings);
+        },
+      },
+      "/api/open/:link": {
+        POST: (request) => {
+          const url = links[request.params.link];
+          if (!url) return new Response("Unknown link", { status: 404 });
+          openExternal(url);
+          return new Response(null, { status: 204 });
+        },
+      },
       "/api/terms": {
         GET: async () => Response.json({ accepted: await accepted(), ...terms }),
         POST: async () => {
