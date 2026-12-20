@@ -6,11 +6,11 @@
 
 <p align="center">
   Read text aloud in any voice, give a recording a new voice, and pull speech out of noise.<br />
-  On your own PC, offline, in one free app.
+  On your own computer, offline, in one free app for Windows, macOS and Linux.
 </p>
 
 <p align="center">
-  <a href="https://github.com/MuhamadAjiW/Simple-Audio-Converter/releases/latest"><b>Download for Windows</b></a>
+  <a href="https://github.com/MuhamadAjiW/Simple-Audio-Converter/releases/latest"><b>Download</b></a>
   ·
   <a href="https://github.com/MuhamadAjiW/Simple-Audio-Converter/issues/new">Report a problem</a>
 </p>
@@ -41,19 +41,48 @@ Drop in a recording or a video and get three tracks back: the original audio, th
 
 ## Why use it
 
-- **Private.** Everything runs on your PC. Your text and your recordings never leave it.
+- **Private.** Everything runs on your computer. Your text and your recordings never leave it.
 - **Offline.** After the first start, the app needs no internet connection.
-- **One file.** Download `simple-audio-converter.exe` and open it. There is nothing to install.
-- **Your GPU, if you have one.** It uses an NVIDIA, AMD or Intel graphics card when it can, and the processor when it cannot.
+- **Nothing to install.** Download one file and open it.
+- **Your GPU, if you have one.** On Windows, every page uses an NVIDIA, AMD or Intel graphics card when it can. On macOS, Speak uses the Apple GPU, and on Linux, any Vulkan graphics card. Everything else runs on the processor.
 - **Free and open source,** under the Apache License 2.0.
 
 ## Get started
 
-1. Download `simple-audio-converter.exe` from the [latest release](https://github.com/MuhamadAjiW/Simple-Audio-Converter/releases/latest).
-2. Open it. The file is not code-signed, so Windows may show "Windows protected your PC". Choose **More info**, then **Run anyway**.
-3. If your PC lacks the Microsoft Visual C++ Runtime, the app offers to download Microsoft's installer. Accept, and approve the installer.
-4. Read and accept the license.
-5. The app downloads its voice models once, about 6.5 GB. You can close it at any time; it carries on where it stopped.
+Download the file for your system from the [latest release](https://github.com/MuhamadAjiW/Simple-Audio-Converter/releases/latest):
+
+| System | File |
+|---|---|
+| Windows | `simple-audio-converter.exe` |
+| macOS | `simple-audio-converter-macos-arm64.zip` |
+| Linux | `simple-audio-converter-linux-x64.tar.gz` |
+
+### Windows
+
+1. Open `simple-audio-converter.exe`. The file is not code-signed, so Windows may show "Windows protected your PC". Choose **More info**, then **Run anyway**.
+2. If your PC lacks the Microsoft Visual C++ Runtime, the app offers to download Microsoft's installer. Accept, and approve the installer.
+
+### macOS
+
+1. Open the zip, and move **Simple Audio Converter** to your Applications folder.
+2. Open it. The app is not notarized by Apple, so macOS says it cannot verify it. Choose **Done**.
+3. Open **System Settings › Privacy & Security**, scroll to Security, and choose **Open Anyway** beside Simple Audio Converter. Confirm with your password. macOS asks this once.
+
+### Linux
+
+1. Unpack the archive and run the app:
+
+   ```sh
+   tar -xzf simple-audio-converter-linux-x64.tar.gz
+   ./simple-audio-converter
+   ```
+
+2. The app opens in its own window when GTK 4 and WebKitGTK 6.0 are installed, and in your browser when they are not. On Debian and Ubuntu, `sudo apt install libgtk-4-1 libwebkitgtk-6.0-4` adds them.
+
+### Then, on every system
+
+1. Read and accept the license.
+2. The app downloads its voice models once, about 6.5 GB. You can close it at any time; it carries on where it stopped.
 
 ![The setup screen, downloading the voice models](docs/screenshots/setup.png)
 
@@ -61,20 +90,19 @@ Then pick a page from the bar on the left and go. The **?** button at the bottom
 
 ### What you need
 
-- Windows 11, 64-bit.
+- Windows 11, 64-bit; macOS 14 or later on Apple silicon; or 64-bit Linux on an x86 processor with glibc 2.36 or later, such as Debian 12 or Ubuntu 24.04.
 - About 7 GB of free disk space for the app and its models.
 - An internet connection for the first start only.
 - A graphics card is optional. Without one, everything still works on the processor, more slowly.
 
 ### Where it keeps its files
 
-| What | Where |
-|---|---|
-| The app | Wherever you saved `simple-audio-converter.exe` |
-| Voice models and the app's libraries | `%LOCALAPPDATA%\Win Voice\` |
-| Your settings | `%APPDATA%\Win Voice\` |
+| What | Windows | macOS | Linux |
+|---|---|---|---|
+| Voice models and the app's libraries | `%LOCALAPPDATA%\Win Voice\` | `~/Library/Application Support/Win Voice/` | `~/.local/share/win-voice/` |
+| Your settings | `%APPDATA%\Win Voice\` | `~/Library/Application Support/Win Voice/` | `~/.config/win-voice/` |
 
-To remove the app, delete `simple-audio-converter.exe` and both `Win Voice` folders.
+To remove the app, delete it and these folders.
 
 ## The models
 
@@ -88,14 +116,14 @@ Every model and library the app uses is listed with its license in [`NOTICE`](NO
 
 ## Build from source
 
-The app is TypeScript on [Bun](https://bun.com). The window is the system's web view, WebView2 on Windows. Speak runs VoxCPM2 through `voxcpm2-cli` from llama.cpp-omni, on Vulkan or the processor. Convert and Clean run on ONNX Runtime, on DirectML or the processor.
+The app is TypeScript on [Bun](https://bun.com). The window is the system's web view: WebView2 on Windows, WebKit on macOS and WebKitGTK on Linux. Speak runs VoxCPM2 through `voxcpm2-cli` from llama.cpp-omni, on Vulkan, Metal or the processor. Convert and Clean run on ONNX Runtime, on DirectML on Windows and on the processor elsewhere.
 
 ### Develop
 
 ```sh
 bun install
 bun run models   # downloads the pinned weights into models/, 6.5 GB
-bun run voxcpm   # builds voxcpm2-cli for macOS and Windows into vendor/
+bun run voxcpm   # builds voxcpm2-cli for macOS, Windows and Linux into vendor/; Linux builds in Docker
 bun run dev      # opens the window; add --browser to use the browser instead
 ```
 
@@ -104,18 +132,26 @@ Inworld publishes the Voice Isolator only as PyTorch weights, so its ONNX file i
 ### Ship
 
 ```sh
-bun run bundle   # dist/windows-x64/simple-audio-converter.exe
+bun run bundle                         # dist/windows-x64/simple-audio-converter.exe
+bun run bundle --target darwin-arm64   # dist/darwin-arm64/simple-audio-converter-macos-arm64.zip
+bun run bundle --target linux-x64      # dist/linux-x64/simple-audio-converter-linux-x64.tar.gz
 ```
 
-The bundle is one file, `simple-audio-converter.exe`, about 260 MB. It carries VoxCPM2's command and ONNX Runtime inside it, and no models. Attach it to the GitHub release as it is. The bundle writes `assets/icon.ico` into the executable; `bun run icon` draws it again from `assets/icon.svg`.
+Each bundle is one executable that carries VoxCPM2's command and ONNX Runtime inside it, and no models. Attach the three files to the GitHub release as they are.
+
+- The Windows executable gets `assets/icon.ico`.
+- The macOS executable goes into `Simple Audio Converter.app` with `assets/icon.icns`, signed ad hoc, since Apple silicon runs no unsigned code. It is built from Bun's release build, which runs on older macOS than a Bun built locally.
+- The Linux executable is packed in a tar archive, so it stays executable after the download.
+
+`bun run icon` draws all three icon files again from `assets/icon.svg`.
 
 On first start:
 
-- A PC without the Microsoft Visual C++ Runtime offers to download Microsoft's installer, which shows Microsoft's license terms. ONNX Runtime and the window need the runtime.
+- A Windows PC without the Microsoft Visual C++ Runtime offers to download Microsoft's installer, which shows Microsoft's license terms. ONNX Runtime and the window need the runtime.
 - The app shows its license and the third-party notices once, and runs only after they are accepted. A change to either text asks again.
-- The app unpacks VoxCPM2's command and ONNX Runtime into `%LOCALAPPDATA%\Win Voice\runtime\`. A newer executable unpacks its own copy and removes the older one.
-- The app downloads the pinned models into `%LOCALAPPDATA%\Win Voice\models\`, one file at a time, and checks each file's hash. A download that was closed or failed carries on from where it stopped.
-- Settings and the license choice stay in `%APPDATA%\Win Voice\`. Removing the app means deleting the executable and both `Win Voice` folders.
+- The app unpacks VoxCPM2's command and ONNX Runtime into the `runtime` folder of its local folder, which is `%LOCALAPPDATA%\Win Voice\` on Windows. A newer executable unpacks its own copy and removes the older one.
+- The app downloads the pinned models into the `models` folder beside it, one file at a time, and checks each file's hash. A download that was closed or failed carries on from where it stopped.
+- Settings and the license choice stay in the settings folder, which is `%APPDATA%\Win Voice\` on Windows. [Where it keeps its files](#where-it-keeps-its-files) lists both folders for each system.
 
 ## License
 

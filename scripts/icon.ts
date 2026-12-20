@@ -28,6 +28,25 @@ function ico(images: { size: number; png: Uint8Array }[]): Uint8Array {
   return out;
 }
 
+/** An ICNS file of PNGs, by the type code macOS reads for each size. */
+function icns(images: { type: string; png: Uint8Array }[]): Uint8Array {
+  const out = new Uint8Array(8 + images.reduce((sum, { png }) => sum + 8 + png.length, 0));
+  const view = new DataView(out.buffer);
+  out.set(new TextEncoder().encode("icns"));
+  view.setUint32(4, out.length);
+  let offset = 8;
+  for (const { type, png } of images) {
+    out.set(new TextEncoder().encode(type), offset);
+    view.setUint32(offset + 4, 8 + png.length);
+    out.set(png, offset + 8);
+    offset += 8 + png.length;
+  }
+  return out;
+}
+
+const macSizes = { icp4: 16, icp5: 32, icp6: 64, ic07: 128, ic08: 256, ic09: 512, ic10: 1024, ic11: 32, ic12: 64, ic13: 256, ic14: 512 };
+
+await Bun.write("assets/icon.icns", icns(Object.entries(macSizes).map(([type, size]) => ({ type, png: render(size) }))));
 await Bun.write("assets/icon.ico", ico(sizes.map((size) => ({ size, png: render(size) }))));
 await Bun.write("assets/icon.png", render(512));
-console.log(`Wrote assets/icon.ico with ${sizes.length} sizes and assets/icon.png`);
+console.log(`Wrote assets/icon.ico with ${sizes.length} sizes, assets/icon.icns and assets/icon.png`);
