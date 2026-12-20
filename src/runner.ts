@@ -1,0 +1,94 @@
+import type { Subprocess } from "bun";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { convertLaunch } from "./convert/launch.ts";
+import type { Launch } from "./jobs.ts";
+import { root } from "./paths.ts";
+import { speakLaunch } from "./speak.ts";
+
+/** A job as the page sends it, with each sound as the bytes of a WAV file. */
+export type Upload =
+  | { kind: "speak"; text: string; voice: Uint8Array }
+  | { kind: "convert"; source: Uint8Array; voice: Uint8Array };
+
+export type Outcome =
+  | { kind: "done"; wav: Uint8Array<ArrayBuffer> }
+  | { kind: "busy" }
+  | { kind: "cancelled" }
+  | { kind: "failed"; message: string };
+
+type State = { phase: "idle" } | { phase: "starting" } | { phase: "running"; child: Subprocess };
+
+let state: State = { phase: "idle" };
+
+const tailLines = 12;
+
+/** Runs one job at a time. A job asked for while another runs is refused. */
+export async function run(upload: Upload, signal: AbortSignal): Promise<Outcome> {
+  if (state.phase !== "idle") return { kind: "busy" };
+  state = { phase: "starting" };
+  let tmp: string | undefined;
+  try {
+    tmp = await mkdtemp(join(tmpdir(), "win-voice-"));
+    const out = join(tmp, "out.wav");
+    let launch: Launch | undefined = await prepare(upload, tmp, out);
+    let failure = "";
+    for (; launch; launch = launch.fallback) {
+      if (signal.aborted) return { kind: "cancelled" };
+      const { code, tail } = await spawn(launch, signal);
+      if (signal.aborted) return { kind: "cancelled" };
+      if (code === 0) return { kind: "done", wav: await Bun.file(out).bytes() };
+      failure = tail || `Stopped with exit code ${code}`;
+    }
+    return { kind: "failed", message: failure };
+  } catch (error) {
+    return { kind: "failed", message: error instanceof Error ? error.message : String(error) };
+  } finally {
+    if (tmp) await rm(tmp, { recursive: true, force: true }).catch(() => {});
+    state = { phase: "idle" };
+  }
+}
+
+async function spawn(launch: Launch, signal: AbortSignal): Promise<{ code: number; tail: string }> {
+  const child = Bun.spawn(launch.argv, {
+    cwd: root,
+    env: { ...process.env, ...launch.env },
+    stdin: "ignore",
+    stdout: "ignore",
+    stderr: "pipe",
+  });
+  state = { phase: "running", child };
+  const kill = () => child.kill();
+  signal.addEventListener("abort", kill, { once: true });
+  try {
+    const [code, tail] = await Promise.all([child.exited, lastLines(child.stderr)]);
+    return { code, tail };
+  } finally {
+    signal.removeEventListener("abort", kill);
+  }
+}
+
+async function prepare(upload: Upload, tmp: string, out: string): Promise<Launch> {
+  const voice = join(tmp, "voice.wav");
+  await Bun.write(voice, upload.voice);
+  if (upload.kind === "speak") return speakLaunch({ text: upload.text, voice }, out, tmp);
+  const source = join(tmp, "source.wav");
+  await Bun.write(source, upload.source);
+  return convertLaunch({ source, voice }, out);
+}
+
+/** Echoes the child's stderr to ours and returns its last lines. */
+async function lastLines(stream: ReadableStream<Uint8Array>): Promise<string> {
+  const decoder = new TextDecoder();
+  let lines: string[] = [];
+  let partial = "";
+  for await (const chunk of stream) {
+    process.stderr.write(chunk);
+    const parts = (partial + decoder.decode(chunk, { stream: true })).split(/[\r\n]+/);
+    partial = parts.pop() ?? "";
+    lines = [...lines, ...parts.filter((line) => line.trim())].slice(-tailLines);
+  }
+  if (partial.trim()) lines = [...lines, partial].slice(-tailLines);
+  return lines.join("\n");
+}

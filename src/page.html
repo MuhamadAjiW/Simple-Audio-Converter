@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Win Voice</title>
+    <link rel="stylesheet" href="./page.css" />
+  </head>
+  <body>
+    <main>
+      <form class="panel" data-job="speak">
+        <h2>Speak</h2>
+        <textarea name="text" rows="6" placeholder="Text" required></textarea>
+        <div class="sound" data-name="voice" data-label="Voice"></div>
+        <div class="foot">
+          <button class="run" type="submit" data-label="Speak">Speak</button>
+        </div>
+        <p class="error" role="alert" hidden></p>
+        <div class="result" hidden>
+          <audio controls></audio>
+          <a download="speech.wav">Download</a>
+        </div>
+      </form>
+
+      <form class="panel" data-job="convert">
+        <h2>Convert</h2>
+        <div class="sound" data-name="source" data-label="Recording"></div>
+        <div class="sound" data-name="voice" data-label="Voice"></div>
+        <div class="foot">
+          <button class="run" type="submit" data-label="Convert">Convert</button>
+        </div>
+        <p class="error" role="alert" hidden></p>
+        <div class="result" hidden>
+          <audio controls></audio>
+          <a download="converted.wav">Download</a>
+        </div>
+      </form>
+    </main>
+    <template id="sound">
+      <span class="label"></span>
+      <div class="empty">
+        <button type="button" class="pick">Choose file</button>
+        <button type="button" class="record">Record</button>
+        <input type="file" accept="audio/*,video/*" hidden />
+      </div>
+      <div class="recording" hidden>
+        <span class="dot"></span>
+        <button type="button" class="stop">Stop</button>
+      </div>
+      <div class="ready" hidden>
+        <audio controls></audio>
+        <button type="button" class="clear" aria-label="Remove">×</button>
+      </div>
+    </template>
+    <script type="module" src="./page.ts"></script>
+  </body>
+</html>

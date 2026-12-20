@@ -26,21 +26,21 @@ export async function speakLaunch(job: { text: string; voice: string }, out: str
   // The command reads one part per line, and an empty line as a pause between paragraphs.
   await Bun.write(textPath, `${paragraphs.map((parts) => parts.join("\n")).join("\n\n")}\n`);
 
-  return {
-    argv: [
-      join(voxcpmDir, process.platform === "win32" ? "voxcpm2-cli.exe" : "voxcpm2-cli"),
-      "--text-file",
-      textPath,
-      "-r",
-      voicePath,
-      "-o",
-      out,
-      "--threads",
-      String(Math.max(1, Math.floor(availableParallelism() / 2))),
-      join(modelsDir, "voxcpm2", "base.gguf"),
-      join(modelsDir, "voxcpm2", "acoustic.gguf"),
-    ],
-  };
+  const argv = [
+    join(voxcpmDir, process.platform === "win32" ? "voxcpm2-cli.exe" : "voxcpm2-cli"),
+    "--text-file",
+    textPath,
+    "-r",
+    voicePath,
+    "-o",
+    out,
+    "--threads",
+    String(Math.max(1, Math.floor(availableParallelism() / 2))),
+    join(modelsDir, "voxcpm2", "base.gguf"),
+    join(modelsDir, "voxcpm2", "acoustic.gguf"),
+  ];
+  // The command retries a failed GPU run itself; this covers a driver that kills the process.
+  return { argv, fallback: { argv: [...argv, "--cpu"] } };
 }
 
 // Each keeps its separator in one capture group, so the pieces join back into the line.

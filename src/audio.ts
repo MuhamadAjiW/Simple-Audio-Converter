@@ -58,7 +58,7 @@ function decode(view: DataView, start: number, end: number, { code, channels, bi
 }
 
 /** Writes 16-bit mono WAV. */
-export function writeWav({ rate, samples }: Pcm): Uint8Array {
+export function writeWav({ rate, samples }: Pcm): Uint8Array<ArrayBuffer> {
   const bytes = new Uint8Array(44 + samples.length * 2);
   const view = new DataView(bytes.buffer);
   const tag = (at: number, value: string) => {
