@@ -1,0 +1,33 @@
+import { Resvg } from "@resvg/resvg-js";
+
+// Explorer and the taskbar pick the size nearest their need from these.
+const sizes = [16, 20, 24, 32, 40, 48, 64, 128, 256];
+
+const svg = await Bun.file("assets/icon.svg").text();
+const render = (size: number) => new Resvg(svg, { fitTo: { mode: "width", value: size } }).render().asPng();
+
+/** An ICO file whose images are PNGs, which Windows reads since Vista. */
+function ico(images: { size: number; png: Uint8Array }[]): Uint8Array {
+  const header = 6 + 16 * images.length;
+  const out = new Uint8Array(header + images.reduce((sum, { png }) => sum + png.length, 0));
+  const view = new DataView(out.buffer);
+  view.setUint16(2, 1, true);
+  view.setUint16(4, images.length, true);
+  let offset = header;
+  images.forEach(({ size, png }, at) => {
+    const entry = 6 + 16 * at;
+    view.setUint8(entry, size % 256);
+    view.setUint8(entry + 1, size % 256);
+    view.setUint16(entry + 4, 1, true);
+    view.setUint16(entry + 6, 32, true);
+    view.setUint32(entry + 8, png.length, true);
+    view.setUint32(entry + 12, offset, true);
+    out.set(png, offset);
+    offset += png.length;
+  });
+  return out;
+}
+
+await Bun.write("assets/icon.ico", ico(sizes.map((size) => ({ size, png: render(size) }))));
+await Bun.write("assets/icon.png", render(512));
+console.log(`Wrote assets/icon.ico with ${sizes.length} sizes and assets/icon.png`);

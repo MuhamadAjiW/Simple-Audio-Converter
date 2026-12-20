@@ -12,6 +12,7 @@ import {
 } from "node:fs";
 import { dirname, join } from "node:path";
 import { parseArgs } from "node:util";
+import * as ResEdit from "resedit";
 import models from "./models.json";
 
 const targets = {
@@ -20,6 +21,8 @@ const targets = {
 } as const;
 
 const repo = join(import.meta.dir, "..");
+const RT_ICON = 3;
+const RT_GROUP_ICON = 14;
 const { values } = parseArgs({ options: { target: { type: "string", default: "windows-x64" } } });
 const name = values.target as keyof typeof targets;
 const target = targets[name];
@@ -57,7 +60,12 @@ const build = Bun.spawnSync(
   { cwd: repo, stdio: ["ignore", "inherit", "inherit"] },
 );
 if (build.exitCode !== 0) fail(`bun build exited with code ${build.exitCode}`);
-if (name === "windows-x64") useWindowsSubsystem(join(out, target.exe));
+if (name === "windows-x64") {
+  useIcon(join(out, target.exe));
+  useWindowsSubsystem(join(out, target.exe));
+}
+
+for (const file of ["LICENSE", "NOTICE"]) copyFileSync(join(repo, file), join(out, file));
 
 cpSync(vendor, join(out, "bin"), { recursive: true });
 cpSync(ort, join(out, "ort"), { recursive: true });
@@ -74,6 +82,31 @@ for (const { path } of models) {
   }
 }
 console.log(`Bundled ${out}${copied ? `, ${copied} models copied instead of linked` : ""}`);
+
+/** Replaces Bun's icon with the app's, for Explorer, the taskbar and the window. */
+function useIcon(exe: string) {
+  const pe = ResEdit.NtExecutable.from(readFileSync(exe), { ignoreCert: true });
+  const section = pe.getSectionByEntry(ResEdit.Format.ImageDirectoryEntry.Resource);
+  if (!section) fail(`${exe} has no resources`);
+  // ResEdit refuses resources that sit before another section, as Bun's sit before `.bun`, which Bun finds by name.
+  const resources = new (ResEdit.NtExecutableResource as unknown as new () => ResEdit.NtExecutableResource)();
+  const raw = resources as unknown as { sectionDataHeader: unknown; parse(section: unknown, ignore: boolean): void };
+  raw.sectionDataHeader = { ...section.info };
+  raw.parse(section, false);
+  const icons = ResEdit.Data.IconFile.from(readFileSync(join(repo, "assets", "icon.ico")));
+  resources.entries = resources.entries.filter(({ type }) => type !== RT_ICON && type !== RT_GROUP_ICON);
+  // Explorer shows the first group, and the window loads IDI_APPLICATION, 32512, from the executable.
+  for (const id of [1, 32512]) {
+    ResEdit.Resource.IconGroupEntry.replaceIconsForResource(
+      resources.entries,
+      id,
+      1033,
+      icons.icons.map(({ data }) => data),
+    );
+  }
+  resources.outputResource(pe);
+  writeFileSync(exe, new Uint8Array(pe.generate()));
+}
 
 /** Marks the executable as a windowed app, so Windows opens no console beside the window. */
 function useWindowsSubsystem(exe: string) {
