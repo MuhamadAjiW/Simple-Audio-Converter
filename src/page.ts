@@ -510,6 +510,7 @@ class Slot {
 type Run = { phase: "idle" } | { phase: "running"; controller: AbortController; started: number };
 
 const jobs: Job[] = [];
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
 /** One view's form, its running job, its latest result and the results before it. */
 class Job {
@@ -575,7 +576,7 @@ class Job {
     const original = source ? { ...source, url: URL.createObjectURL(source.wav) } : undefined;
     this.run = { phase: "running", controller, started };
     const card = this.runningCard();
-    this.outcome.replaceChildren(card.el);
+    this.settle(() => this.outcome.replaceChildren(card.el));
     for (const job of jobs) job.render();
     const poll = window.setInterval(async () => {
       this.render();
@@ -595,7 +596,7 @@ class Job {
       const device = decodeURIComponent(response.headers.get("x-device") ?? "");
       this.show({ sound, device, seconds: (performance.now() - started) / 1000, marks, original, inputs });
     } catch (error) {
-      if (controller.signal.aborted) this.outcome.replaceChildren();
+      if (controller.signal.aborted) this.settle(() => this.outcome.replaceChildren());
       else {
         const message = error instanceof TypeError ? "The app is not running." : (error as Error).message;
         this.outcome.replaceChildren(h("pre", "card failed rise", message));
@@ -649,6 +650,22 @@ class Job {
         if (progress.now) now.replaceChildren("Now", h("q", "", progress.now));
       },
     };
+  }
+
+  /** Glides the title and the form to where a change of the results moves them. */
+  private settle(change: () => void) {
+    const moving = [$(this.view, ".head"), $(this.view, "form")];
+    const before = moving.map((el) => el.getBoundingClientRect().top);
+    change();
+    if (reducedMotion.matches) return;
+    moving.forEach((el, index) => {
+      const shift = (before[index] ?? 0) - el.getBoundingClientRect().top;
+      if (Math.abs(shift) < 1) return;
+      el.animate([{ transform: `translateY(${shift}px)` }, { transform: "none" }], {
+        duration: 360,
+        easing: "cubic-bezier(0.2, 0.8, 0.2, 1)",
+      });
+    });
   }
 
   private showDevice(device: string | null) {
@@ -843,6 +860,14 @@ function showTerms(terms: Terms) {
   section.hidden = false;
 }
 
+/** Scales the page with the window past 1440 × 900, up to 1.3 times. */
+function fit() {
+  const scale = Math.min(1.3, Math.max(1, Math.min(innerWidth / 1440, innerHeight / 900)));
+  document.documentElement.style.setProperty("--zoom", scale.toFixed(3));
+}
+
+fit();
+addEventListener("resize", fit);
 applyTheme();
 dark.addEventListener("change", applyTheme);
 const terms = (await (await fetch("/api/terms")).json()) as Terms;
