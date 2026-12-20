@@ -764,6 +764,9 @@ class Job {
     const elsewhere = jobs.some((job) => job !== this && job.running);
     this.rail.classList.toggle("running", this.running);
     if (this.text) {
+      // WebKit has no field-sizing, so the box takes its text's height here.
+      this.text.style.height = "auto";
+      this.text.style.height = `${this.text.scrollHeight}px`;
       const paragraphs = paragraphsOf(this.text.value);
       const counts = $(this.view, ".counts");
       counts.hidden = !this.text.value.trim();

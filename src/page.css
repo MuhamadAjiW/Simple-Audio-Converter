@@ -950,7 +950,8 @@ a.icon-button {
     max-width: 960px;
     height: calc(100dvh / var(--zoom) - 56px);
     min-height: 560px;
-    grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 0fr);
+    grid-template: auto minmax(0, max-content) / minmax(0, 1fr) minmax(0, 0fr);
+    align-content: center;
     gap: 16px 0;
     transition:
       max-width var(--duration-slow) var(--ease-out),
@@ -984,22 +985,18 @@ a.icon-button {
     min-height: 0;
     flex-direction: column;
   }
-  .editor {
+  .job > * {
+    flex-shrink: 0;
+  }
+  .job > .editor {
     display: flex;
     min-height: 0;
-    flex: 1;
+    flex-shrink: 1;
     flex-direction: column;
   }
   .editor textarea {
-    min-height: 0;
     max-height: none;
-    flex: 1;
-    field-sizing: fixed;
-  }
-  [data-view="convert"] {
-    grid-template-rows: auto auto;
-    align-content: center;
-    align-items: stretch;
+    flex-shrink: 1;
   }
   .side .outcome {
     flex: 1;
