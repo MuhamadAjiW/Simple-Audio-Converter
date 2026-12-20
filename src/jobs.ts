@@ -1,6 +1,8 @@
+import type { Settings } from "./settings.ts";
+
 /** What the page asks for. Each sound is a path to a WAV file the server wrote. */
 export type Job =
-  | { kind: "speak"; text: string; voice: string }
+  | { kind: "speak"; text: string; voice: string | null; settings: Settings }
   | { kind: "convert"; source: string; voice: string };
 
 /** A process that does one job and writes its result as a WAV file, then exits. */

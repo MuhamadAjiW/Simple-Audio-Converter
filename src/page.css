@@ -287,8 +287,8 @@ h1 {
 .editor textarea {
   display: block;
   width: 100%;
-  /* The rest of Speak takes about 400px, so the box stops before it pushes the button off the window. */
-  --text-max: max(52px, calc(100dvh / var(--zoom) - 400px));
+  /* The rest of Speak takes about 450px, so the box stops before it pushes the button off the window. */
+  --text-max: max(52px, calc(100dvh / var(--zoom) - 450px));
   min-height: min(104px, var(--text-max));
   max-height: var(--text-max);
   padding: 2px 0 14px;
@@ -1062,7 +1062,7 @@ a.icon-button {
     height: calc(100dvh / var(--zoom) - 124px);
   }
   .editor textarea {
-    --text-max: max(52px, calc(100dvh - 470px));
+    --text-max: max(52px, calc(100dvh - 520px));
   }
   .editor,
   .slot,
@@ -1082,6 +1082,327 @@ a.icon-button {
   }
   .actions .hint {
     min-width: 0;
+  }
+}
+
+/* The voice description, under the text it shapes. */
+.style {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 10px;
+  margin: 0 -22px;
+  padding: 10px 22px 12px;
+  border-top: 1px solid var(--border);
+  cursor: text;
+}
+.chip {
+  display: inline-flex;
+  height: 26px;
+  flex-shrink: 0;
+  align-items: center;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: var(--fill);
+  color: var(--text-muted);
+  font-size: 13px;
+}
+.style input {
+  min-width: 0;
+  flex: 1;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--text);
+  font: inherit;
+}
+.style input::placeholder {
+  color: var(--text-muted);
+  opacity: 0.8;
+}
+.actions .go {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+}
+.gear {
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+.gear.on {
+  background: var(--fill);
+  color: var(--text);
+}
+
+/* The settings sheet floats at the right, and the page makes room for it. */
+.sheet {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  bottom: 16px;
+  z-index: 3;
+  display: flex;
+  width: 360px;
+  flex-direction: column;
+  gap: 16px;
+  padding: 18px 20px 16px;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+  box-shadow: var(--shadow-panel);
+  animation: slide-in var(--duration-slow) var(--ease-out);
+}
+main {
+  transition: padding var(--duration-slow) var(--ease-out);
+}
+:root:has(.sheet:not([hidden])) main {
+  padding-right: 400px;
+}
+.sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: -4px;
+}
+.sheet h2,
+.help h2 {
+  margin: 0;
+  font: 400 26px/32px var(--font-serif);
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.field .name {
+  display: flex;
+  justify-content: space-between;
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 18px;
+}
+.field .name b {
+  color: var(--text);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.field .segments {
+  display: flex;
+}
+.field .segments button {
+  flex: 1;
+}
+.field input[type="range"] {
+  width: 100%;
+  margin: 0;
+  accent-color: var(--accent);
+}
+.seed {
+  display: flex;
+  gap: 8px;
+}
+.seed input {
+  min-width: 0;
+  flex: 1;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--fill);
+  color: var(--text);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+.sheet .foot,
+.help .foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: auto;
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 16px;
+}
+.text-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  font-size: 12px;
+  text-decoration: underline;
+}
+.text-button:hover {
+  color: var(--text);
+}
+
+/* Help and credits sit in their own bubble at the bottom left. */
+.help-button {
+  position: fixed;
+  bottom: 22px;
+  left: 20px;
+  z-index: 2;
+  display: grid;
+  width: 48px;
+  height: 48px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: var(--shadow-raised);
+  color: var(--text-muted);
+  animation: fade var(--duration-slow) var(--ease-out);
+  transition:
+    color var(--duration-fast) var(--ease-out),
+    transform var(--duration-fast) var(--ease-spring);
+}
+.help-button:hover,
+:root:has(.help:popover-open) .help-button {
+  color: var(--text);
+}
+.help-button:active {
+  transform: scale(0.92);
+}
+.help {
+  position: fixed;
+  inset: auto auto 82px 20px;
+  width: min(380px, calc(100vw - 40px));
+  max-height: calc(100dvh / var(--zoom) - 110px);
+  margin: 0;
+  padding: 20px 22px 14px;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--shadow-panel);
+  color: var(--text);
+}
+.help:popover-open {
+  animation: rise var(--duration-base) var(--ease-out);
+}
+.help .lead {
+  margin: 4px 0 14px;
+  color: var(--text-muted);
+  font-size: 14px;
+  line-height: 20px;
+}
+.links {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 14px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--fill);
+  color: var(--text);
+  font-size: 14px;
+  text-align: left;
+  transition: background-color var(--duration-fast) var(--ease-out);
+}
+.link:hover {
+  background: var(--fill-strong);
+}
+.link.primary {
+  background: var(--accent);
+  color: var(--accent-contrast);
+}
+.link.primary:hover {
+  background: var(--accent-hover);
+}
+.link svg {
+  width: 18px;
+  height: 18px;
+}
+.link small {
+  margin-left: auto;
+  opacity: 0.75;
+  font-size: 12px;
+}
+.help h3 {
+  margin: 0 0 8px;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.credits {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
+}
+.credits li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+  line-height: 18px;
+}
+.credits li span:last-child {
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.help .foot {
+  margin: 0 -22px;
+  padding: 12px 22px 0;
+  border-top: 1px solid var(--border);
+}
+
+/* Read again from the help popup, the license has only a way back. */
+.terms .done,
+.terms.reading .decline,
+.terms.reading .accept:not(.done) {
+  display: none;
+}
+.terms.reading .done {
+  display: inline-flex;
+}
+
+@keyframes slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+
+/* A narrow window raises the sheet from the bottom, over the page. */
+@media (max-width: 720px) {
+  .style {
+    margin: 0 -16px;
+    padding: 10px 16px 12px;
+  }
+  .sheet {
+    top: auto;
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    width: auto;
+    max-height: 80dvh;
+    animation-name: rise;
+  }
+  :root:has(.sheet:not([hidden])) main {
+    padding-right: 16px;
+  }
+  .help-button {
+    bottom: 16px;
+    left: 16px;
+  }
+  .help {
+    inset: auto auto 76px 16px;
   }
 }
 

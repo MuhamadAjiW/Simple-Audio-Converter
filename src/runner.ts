@@ -5,11 +5,12 @@ import { join } from "node:path";
 import { convertLaunch } from "./convert/launch.ts";
 import type { Launch, Progress, Task, Watch } from "./jobs.ts";
 import { root } from "./paths.ts";
+import type { Settings } from "./settings.ts";
 import { speakLaunch } from "./speak.ts";
 
 /** A job as the page sends it, with each sound as the bytes of a WAV file. */
 export type Upload =
-  | { kind: "speak"; text: string; voice: Uint8Array }
+  | { kind: "speak"; text: string; voice: Uint8Array | null; settings: Settings }
   | { kind: "convert"; source: Uint8Array; voice: Uint8Array };
 
 export type Outcome =
@@ -90,8 +91,11 @@ async function spawn(launch: Launch, watch: Watch, signal: AbortSignal): Promise
 
 async function prepare(upload: Upload, tmp: string, out: string): Promise<Task> {
   const voice = join(tmp, "voice.wav");
+  if (upload.kind === "speak") {
+    if (upload.voice) await Bun.write(voice, upload.voice);
+    return speakLaunch({ text: upload.text, voice: upload.voice && voice, settings: upload.settings }, out, tmp);
+  }
   await Bun.write(voice, upload.voice);
-  if (upload.kind === "speak") return speakLaunch({ text: upload.text, voice }, out, tmp);
   const source = join(tmp, "source.wav");
   await Bun.write(source, upload.source);
   return convertLaunch({ source, voice }, out);

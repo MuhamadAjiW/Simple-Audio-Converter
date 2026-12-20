@@ -9,15 +9,17 @@ diff -ru a/tools/omni/voxcpm2/voxcpm2_cli.cpp b/tools/omni/voxcpm2/voxcpm2_cli.c
      std::string reference_wav_path;
      std::string prompt_wav_path;
      std::string prompt_text;
-@@ -47,6 +48,7 @@
+@@ -47,6 +48,9 @@
      float  temperature   = 1.0f;
      int    n_gpu_layers  = -1;
      int    seed          = 42;
 +    int    n_threads     = 0;
++    float  pause         = 0.4f;
++    bool   cpu_retry     = true;
  };
  
  static void print_usage(const char * prog) {
-@@ -61,6 +63,7 @@
+@@ -61,6 +65,7 @@
          "\n"
          "Options:\n"
          "  -t, --text TEXT      Input text to synthesize\n"
@@ -25,15 +27,19 @@ diff -ru a/tools/omni/voxcpm2/voxcpm2_cli.cpp b/tools/omni/voxcpm2/voxcpm2_cli.c
          "  -o, --output PATH    Output WAV file path (default: output.wav)\n"
          "  -r, --reference PATH Reference WAV for voice cloning\n"
          "  --prompt-wav PATH    Prompt WAV for ultimate cloning\n"
-@@ -73,6 +76,7 @@
+@@ -71,8 +76,11 @@
+         "  --cfg F              CFG guidance scale (default: 2.0)\n"
+         "  --temperature F      Noise temperature (default: 1.0)\n"
          "  --seed N             Random seed (default: 42)\n"
++        "  --pause SECONDS      Silence between paragraphs (default: 0.4)\n"
++        "  --no-cpu-retry       Fail instead of running again on the CPU after a GPU failure\n"
          "  --cpu                Use CPU backend (default: GPU)\n"
          "  --n-gpu-layers N     Number of layers to offload to GPU (default: all)\n"
 +        "  --threads N          CPU threads (default: 4)\n"
          "\n"
          "Examples:\n"
          "  # Basic TTS\n"
-@@ -95,6 +99,10 @@
+@@ -95,6 +103,10 @@
              return false;
          } else if (arg == "-t" || arg == "--text") {
              if (++i < argc) cfg.text = argv[i];
@@ -44,7 +50,7 @@ diff -ru a/tools/omni/voxcpm2/voxcpm2_cli.cpp b/tools/omni/voxcpm2/voxcpm2_cli.c
          } else if (arg == "-o" || arg == "--output") {
              if (++i < argc) cfg.output_path = argv[i];
          } else if (arg == "-r" || arg == "--reference") {
-@@ -107,6 +115,7 @@
+@@ -107,6 +119,7 @@
              cfg.streaming = true;
          } else if (arg == "--cpu") {
              cfg.use_gpu = false;
@@ -52,7 +58,18 @@ diff -ru a/tools/omni/voxcpm2/voxcpm2_cli.cpp b/tools/omni/voxcpm2/voxcpm2_cli.c
          } else if (arg == "--steps") {
              if (++i < argc) cfg.max_steps = std::atoi(argv[i]);
          } else if (arg == "--timesteps") {
-@@ -130,8 +139,8 @@
+@@ -117,6 +130,10 @@
+             if (++i < argc) cfg.temperature = static_cast<float>(std::atof(argv[i]));
+         } else if (arg == "--seed") {
+             if (++i < argc) cfg.seed = std::atoi(argv[i]);
++        } else if (arg == "--pause") {
++            if (++i < argc) cfg.pause = std::max(0.0f, static_cast<float>(std::atof(argv[i])));
++        } else if (arg == "--no-cpu-retry") {
++            cfg.cpu_retry = false;
+         } else if (arg == "--n-gpu-layers") {
+             if (++i < argc) cfg.n_gpu_layers = std::atoi(argv[i]);
+         } else if (cfg.base_lm_path.empty()) {
+@@ -130,8 +147,8 @@
          print_usage(argv[0]);
          return false;
      }
@@ -63,7 +80,7 @@ diff -ru a/tools/omni/voxcpm2/voxcpm2_cli.cpp b/tools/omni/voxcpm2/voxcpm2_cli.c
          return false;
      }
      return true;
-@@ -227,128 +236,120 @@
+@@ -227,128 +244,120 @@
      LOG_INF("Elapsed: %.3fs, RTF=%.3f\n", elapsed_s, elapsed_s / dur);
  }
  
@@ -261,7 +278,7 @@ diff -ru a/tools/omni/voxcpm2/voxcpm2_cli.cpp b/tools/omni/voxcpm2/voxcpm2_cli.c
 -        LOG_INF("Generating...\n");
 -        wav = runtime.generate(cfg.text, params);
 -        if (wav.empty()) {
-+        if (pause) wav.insert(wav.end(), static_cast<size_t>(0.4 * sample_rate), 0.0f);
++        if (pause) wav.insert(wav.end(), static_cast<size_t>(cfg.pause * sample_rate), 0.0f);
 +        pause = false;
 +        std::vector<float> part = synthesize_part(runtime, cfg, text, ref_wav, ref_sr);
 +        if (part.empty()) {
@@ -282,14 +299,14 @@ diff -ru a/tools/omni/voxcpm2/voxcpm2_cli.cpp b/tools/omni/voxcpm2/voxcpm2_cli.c
      report_stats(wav, sample_rate, elapsed);
      write_wav(cfg.output_path, wav, sample_rate);
      LOG_INF("WAV saved: %s\n", cfg.output_path.c_str());
-@@ -364,7 +365,14 @@
+@@ -364,7 +373,14 @@
      CliConfig cfg;
      if (!parse_args(argc, argv, cfg)) return 1;
  
 -    const int rc = run_synthesis(cfg);
 +    int rc = run_synthesis(cfg);
 +    // A GPU that cannot hold or run the model should cost time, not the job.
-+    if (rc != 0 && cfg.use_gpu) {
++    if (rc != 0 && cfg.use_gpu && cfg.cpu_retry) {
 +        LOG_WRN("GPU run failed; retrying on the CPU\n");
 +        cfg.use_gpu      = false;
 +        cfg.n_gpu_layers = 0;

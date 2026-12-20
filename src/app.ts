@@ -1,3 +1,4 @@
+import { openExternal } from "./open.ts";
 import { ensureRuntime } from "./runtime.ts";
 import type { FromServer } from "./server.ts";
 
@@ -36,23 +37,13 @@ async function showWindow(url: string): Promise<boolean> {
   }
 }
 
-function openBrowser(url: string) {
-  const argv =
-    process.platform === "win32"
-      ? ["cmd", "/c", "start", "", url]
-      : process.platform === "darwin"
-        ? ["open", url]
-        : ["xdg-open", url];
-  Bun.spawn(argv, { stdio: ["ignore", "ignore", "ignore"], windowsHide: true });
-}
-
 const ready = await next("ready");
 const url = ready.kind === "ready" ? ready.url : "";
 console.log(`Win Voice is running at ${url}`);
 
 if (process.argv.includes("--browser") || !(await showWindow(url))) {
   void next("exit").then(() => process.exit(0));
-  openBrowser(url);
+  openExternal(url);
   console.log("Close this window to quit.");
 } else {
   const stopped = next("stopped");
