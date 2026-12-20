@@ -999,7 +999,7 @@ a.icon-button {
   [data-view="convert"] {
     grid-template-rows: auto auto;
     align-content: center;
-    align-items: start;
+    align-items: stretch;
   }
   .side .outcome {
     flex: 1;
