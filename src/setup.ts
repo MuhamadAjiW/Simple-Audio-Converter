@@ -1,4 +1,4 @@
-import { fetchModel, have, models, placed } from "./models.ts";
+import { Damaged, fetchModel, have, models, placed } from "./models.ts";
 
 /** One model file, as the setup screen counts it. */
 export type Have = { path: string; size: number; have: number };
@@ -7,13 +7,13 @@ export type Have = { path: string; size: number; have: number };
 export type Setup =
   | { kind: "idle"; files: Have[] }
   | { kind: "downloading"; files: Have[]; path: string; already: number; speed: number }
-  | { kind: "failed"; files: Have[]; path: string; message: string }
+  | { kind: "failed"; files: Have[]; path: string; message: string; kept: boolean }
   | { kind: "done" };
 
 type Run =
   | { kind: "idle" }
   | { kind: "downloading"; path: string; have: number; already: number; since: number }
-  | { kind: "failed"; path: string; message: string };
+  | { kind: "failed"; path: string; message: string; kept: boolean };
 
 let run: Run = { kind: "idle" };
 let task: Promise<void> | null = null;
@@ -60,7 +60,8 @@ async function download() {
     try {
       await fetchModel(model, (bytes) => (current.have = bytes));
     } catch (error) {
-      run = { kind: "failed", path: model.path, message: error instanceof Error ? error.message : String(error) };
+      const message = error instanceof Error ? error.message : String(error);
+      run = { kind: "failed", path: model.path, message, kept: !(error instanceof Damaged) };
       return;
     }
   }

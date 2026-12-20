@@ -1148,10 +1148,13 @@ function renderSetup(section: HTMLElement, state: Exclude<Setup, { kind: "done" 
     $(row, ".size").textContent =
       got > 0 && got < size ? `${gigabytes(got, 2)} of ${gigabytes(size, 2)} GB` : `${gigabytes(size, 2)} GB`;
   }
-  const amount = `${gigabytes(have, 1)} of ${gigabytes(total, 1)} GB`;
+  // More digits while rounding would show an unfinished download as complete.
+  let digits = 1;
+  while (digits < 3 && have < total && gigabytes(have, digits) === gigabytes(total, digits)) digits++;
+  const amount = `${gigabytes(have, digits)} of ${gigabytes(total, digits)} GB`;
   $(section, ".line strong").textContent = failed ? `Stopped at ${amount}` : amount;
   let note = "Starting";
-  if (failed) note = "Nothing downloaded is lost";
+  if (failed) note = state.kept ? "Nothing downloaded is lost" : "";
   else if (state.kind === "downloading") {
     const { already, speed } = state;
     const first = already > 0 ? `${gigabytes(already, 2)} GB was already here` : speed > 0 ? perSecond(speed) : "";
@@ -1165,7 +1168,7 @@ function renderSetup(section: HTMLElement, state: Exclude<Setup, { kind: "done" 
   error.hidden = !failed;
   error.textContent = failed ? state.message : "";
   $(section, ".hint").textContent = failed
-    ? `Retry carries on from ${gigabytes(have, 1)} GB`
+    ? `Retry carries on from ${gigabytes(have, digits)} GB`
     : "You can close the app. It carries on next time.";
   $(section, ".retry").hidden = !failed;
 }
