@@ -2,7 +2,7 @@ import type { Subprocess } from "bun";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { convertLaunch } from "./convert/launch.ts";
+import { childTask } from "./child.ts";
 import type { Launch, Progress, Task, Watch } from "./jobs.ts";
 import { root } from "./paths.ts";
 import type { Settings } from "./settings.ts";
@@ -11,7 +11,8 @@ import { speakLaunch } from "./speak.ts";
 /** A job as the page sends it, with each sound as the bytes of a WAV file. */
 export type Upload =
   | { kind: "speak"; text: string; voice: Uint8Array | null; settings: Settings }
-  | { kind: "convert"; source: Uint8Array; voice: Uint8Array };
+  | { kind: "convert"; source: Uint8Array; voice: Uint8Array }
+  | { kind: "clean"; source: Uint8Array };
 
 export type Outcome =
   | { kind: "done"; wav: Uint8Array<ArrayBuffer>; device: string | null; marks: number[] }
@@ -95,10 +96,11 @@ async function prepare(upload: Upload, tmp: string, out: string): Promise<Task> 
     if (upload.voice) await Bun.write(voice, upload.voice);
     return speakLaunch({ text: upload.text, voice: upload.voice && voice, settings: upload.settings }, out, tmp);
   }
-  await Bun.write(voice, upload.voice);
   const source = join(tmp, "source.wav");
   await Bun.write(source, upload.source);
-  return convertLaunch({ source, voice }, out);
+  if (upload.kind === "clean") return childTask("--clean", [source, out]);
+  await Bun.write(voice, upload.voice);
+  return childTask("--convert", [source, voice, out]);
 }
 
 /** Echoes the child's stderr to ours, hands each line to the watch, and returns the last lines that were not progress. */

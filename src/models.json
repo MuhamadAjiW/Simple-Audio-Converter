@@ -34,5 +34,11 @@
     "url": "https://huggingface.co/Lourdle/Fun-CosyVoice3-0.5B-2512_ONNX/resolve/77a2fcc7aaa535394a4de490c4d9a4c57cec8d33/hift.onnx",
     "sha256": "9831daaeda8662730c703cf3c763617e6a60bd04c23c4f07f595fd6a7601a6f1",
     "size": 342661124
+  },
+  {
+    "path": "clean/voice_isolator.onnx",
+    "url": "https://github.com/MuhamadAjiW/Simple-Audio-Converter/releases/download/models-1/voice_isolator.onnx",
+    "sha256": "c00289327ebaaaf276fcd8a75e85bcc13d9d85e96d9955055b438390daf7b95f",
+    "size": 256846491
   }
 ]

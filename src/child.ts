@@ -1,15 +1,15 @@
 import { join } from "node:path";
-import type { Task } from "../jobs.ts";
-import { compiled, root } from "../paths.ts";
+import type { Task } from "./jobs.ts";
+import { compiled, root } from "./paths.ts";
 
-/** The command that converts `job.source` into `job.voice` and writes the result to `out`. */
-export function convertLaunch(job: { source: string; voice: string }, out: string): Task {
+/** Runs this executable again as an ONNX worker, which reports its device and progress on stderr. */
+export function childTask(flag: "--convert" | "--clean", args: string[]): Task {
   const self = compiled ? [process.execPath] : [process.execPath, join(root, "src", "main.ts")];
   let device: string | null = null;
   let steps = 0;
   let done = 0;
   return {
-    launch: { argv: [...self, "--convert", job.source, job.voice, out] },
+    launch: { argv: [...self, flag, ...args] },
     watch: {
       read(line) {
         const on = /^device (.+)$/.exec(line);

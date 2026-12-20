@@ -4,7 +4,8 @@ import { defaults, MAX_SEED, ranges, type Settings } from "./settings.ts";
 import type { Setup } from "./setup.ts";
 import { paragraphsOf } from "./text.ts";
 
-type View = "speak" | "convert";
+type View = "speak" | "convert" | "clean";
+const views: View[] = ["speak", "convert", "clean"];
 
 /** A sound the page holds: its samples, its WAV bytes, an address to play them from, and its loudness for drawing. */
 type Sound = {
@@ -17,18 +18,24 @@ type Sound = {
   duration: number;
 };
 
+/** One of the sounds a result compares, under its name. */
+type Track = { label: string; sound: Sound };
+
 /** A finished job: the sound it made and what the page shows beside it. */
 type Take = {
+  title: string;
   sound: Sound;
   device: string;
   seconds: number;
   marks: number[];
-  /** The recording a conversion started from, to compare against. */
-  original?: Sound;
+  /** The sounds to compare, such as the recording a conversion started from and its result. */
+  tracks?: Track[];
   inputs: FormData;
 };
 
 const VOICE_SECONDS = 10;
+// The cleaning model's rate, so its input and output need no resampling.
+const CLEAN_RATE = 48000;
 
 const paths = {
   play: '<path d="M8 5.5v13l10-6.5Z"/>',
@@ -87,9 +94,9 @@ function $<T extends Element = HTMLElement>(root: ParentNode, selector: string):
   return root.querySelector(selector) as T;
 }
 
-/** Decodes any sound the browser can play, mixes it to mono, and keeps it as 16-bit WAV with its loudness. */
-async function decode(blob: Blob, name: string): Promise<Sound> {
-  const context = new AudioContext();
+/** Decodes any sound the browser can play, at `rate` or the device's, mixed to mono. */
+async function decode(blob: Blob, name: string, rate?: number): Promise<Sound> {
+  const context = new AudioContext(rate ? { sampleRate: rate } : {});
   try {
     const buffer = await context.decodeAudioData(await blob.arrayBuffer());
     const samples = new Float32Array(buffer.length);
@@ -97,19 +104,24 @@ async function decode(blob: Blob, name: string): Promise<Sound> {
       const data = buffer.getChannelData(channel);
       for (let i = 0; i < data.length; i++) samples[i]! += data[i]! / buffer.numberOfChannels;
     }
-    const wav = new Blob([writeWav({ rate: buffer.sampleRate, samples })], { type: "audio/wav" });
-    return {
-      name,
-      samples,
-      rate: buffer.sampleRate,
-      wav,
-      url: URL.createObjectURL(wav),
-      peaks: peaksOf(samples),
-      duration: buffer.duration,
-    };
+    return soundOf(samples, buffer.sampleRate, name);
   } finally {
     void context.close();
   }
+}
+
+/** Keeps samples as 16-bit WAV with their loudness. */
+function soundOf(samples: Float32Array, rate: number, name: string): Sound {
+  const wav = new Blob([writeWav({ rate, samples })], { type: "audio/wav" });
+  return {
+    name,
+    samples,
+    rate,
+    wav,
+    url: URL.createObjectURL(wav),
+    peaks: peaksOf(samples),
+    duration: samples.length / rate,
+  };
 }
 
 /** The loudest sample in each of 600 even spans. */
@@ -318,26 +330,32 @@ class Player {
   }
 }
 
-/** A conversion's result over its original: both waveforms under one position, and a switch for which one plays. */
+/** Sounds of one length stacked: their waveforms under one position, and a switch for which one plays. */
 class Compare {
   readonly el: HTMLElement;
   readonly switcher: HTMLElement;
-  private readonly audios: [HTMLAudioElement, HTMLAudioElement];
+  private readonly audios: HTMLAudioElement[];
   private readonly waves: HTMLElement[] = [];
   private readonly seek: HTMLInputElement;
   private readonly toggle: HTMLButtonElement;
   private readonly time: HTMLElement;
-  private active: 0 | 1 = 1;
+  private active: number;
   private readonly duration: number;
+  /** Called with the track that now plays. */
+  onChoose: (track: Track) => void = () => {};
 
-  constructor(original: Sound, converted: Sound) {
-    this.duration = converted.duration;
-    this.audios = [new Audio(original.url), new Audio(converted.url)];
+  constructor(
+    private readonly tracks: Track[],
+    options: { active: number; labelled?: boolean },
+  ) {
+    this.active = options.active;
+    this.duration = Math.max(...tracks.map(({ sound }) => sound.duration));
+    this.audios = tracks.map(({ sound }) => new Audio(sound.url));
     this.toggle = h("button", "toggle", icon("play", true));
     this.toggle.type = "button";
     this.toggle.setAttribute("aria-label", "Play");
     const lanes = h("div", "lanes");
-    for (const sound of [original, converted]) {
+    for (const { sound } of tracks) {
       const bars = h("div", "bars");
       const played = h("div", "bars played");
       const wave = h("div", "wave", bars, played);
@@ -355,20 +373,20 @@ class Compare {
     const playhead = h("div", "playhead");
     lanes.append(playhead, this.seek);
     this.time = h("span", "time", clock(this.duration));
-    this.el = h("div", "player big", this.toggle, lanes, this.time);
+    const names = options.labelled ? [h("div", "lane-names", ...tracks.map(({ label }) => h("small", "", label)))] : [];
+    this.el = h("div", "player big", this.toggle, ...names, lanes, this.time);
 
-    const names = ["Original", "Converted"];
     this.switcher = h("div", "segments");
     this.switcher.setAttribute("role", "tablist");
-    names.forEach((name, index) => {
-      const button = h("button", "", name);
+    tracks.forEach(({ label }, index) => {
+      const button = h("button", "", label);
       button.type = "button";
-      button.onclick = () => this.choose(index as 0 | 1);
+      button.onclick = () => this.choose(index);
       this.switcher.append(button);
     });
 
     this.toggle.onclick = () => {
-      const audio = this.audios[this.active];
+      const audio = this.audios[this.active]!;
       if (audio.paused) {
         claim(audio);
         void audio.play();
@@ -387,13 +405,13 @@ class Compare {
         if (this.audios.every((each) => each.paused)) this.toggle.replaceChildren(icon("play", true));
       };
     }
-    this.choose(1);
+    this.choose(this.active);
   }
 
   /** Plays the other version from the same moment. */
-  private choose(index: 0 | 1) {
-    const from = this.audios[this.active];
-    const to = this.audios[index];
+  private choose(index: number) {
+    const from = this.audios[this.active]!;
+    const to = this.audios[index]!;
     const playing = !from.paused;
     this.active = index;
     if (from !== to) {
@@ -407,6 +425,7 @@ class Compare {
     [...this.switcher.children].forEach((button, at) => button.classList.toggle("on", at === index));
     this.waves.forEach((wave, at) => wave.classList.toggle("on", at === index));
     this.paint();
+    this.onChoose(this.tracks[index]!);
   }
 
   stop() {
@@ -415,11 +434,11 @@ class Compare {
 
   private loop() {
     this.paint();
-    if (!this.audios[this.active].paused) requestAnimationFrame(() => this.loop());
+    if (!this.audios[this.active]!.paused) requestAnimationFrame(() => this.loop());
   }
 
   private paint() {
-    const at = this.audios[this.active].currentTime;
+    const at = this.audios[this.active]!.currentTime;
     const share = this.duration ? Math.min(1, at / this.duration) : 0;
     const lanes = this.seek.parentElement!;
     lanes.style.setProperty("--progress", `${share * 100}%`);
@@ -445,7 +464,7 @@ class Slot {
   constructor(
     private readonly el: HTMLElement,
     private readonly changed: () => void,
-    private readonly used?: number,
+    private readonly options: { used?: number; rate?: number } = {},
   ) {
     this.name = el.dataset.name!;
     this.label = el.dataset.label!;
@@ -464,10 +483,11 @@ class Slot {
   /** The WAV to send: the part of the sound that is used, or all of it. */
   upload(): Blob | null {
     const sound = this.sound;
+    const used = this.options.used;
     if (!sound) return null;
-    if (!this.used || sound.duration <= this.used) return sound.wav;
+    if (!used || sound.duration <= used) return sound.wav;
     const from = Math.round(this.start * sound.rate);
-    const samples = sound.samples.subarray(from, from + this.used * sound.rate);
+    const samples = sound.samples.subarray(from, from + used * sound.rate);
     return new Blob([writeWav({ rate: sound.rate, samples })], { type: "audio/wav" });
   }
 
@@ -484,8 +504,8 @@ class Slot {
   async load(blob: Blob, name: string) {
     this.set({ phase: "decoding" });
     try {
-      const sound = await decode(blob, name);
-      const player = new Player(sound, { used: this.used });
+      const sound = await decode(blob, name, this.options.rate);
+      const player = new Player(sound, { used: this.options.used });
       player.onWindow = () => this.changed();
       this.set({ phase: "ready", sound, player });
     } catch {
@@ -637,7 +657,11 @@ class Job {
     this.earlier = $(view, ".earlier");
     this.rail = $(document, `.rail [data-go="${kind}"]`);
     this.slots = [...form.querySelectorAll<HTMLElement>(".slot")].map(
-      (el) => new Slot(el, () => this.render(), el.dataset.name === "voice" ? VOICE_SECONDS : undefined),
+      (el) =>
+        new Slot(el, () => this.render(), {
+          used: el.dataset.name === "voice" ? VOICE_SECONDS : undefined,
+          rate: kind === "clean" ? CLEAN_RATE : undefined,
+        }),
     );
     form.oninput = () => this.render();
     form.onsubmit = (event) => {
@@ -701,12 +725,34 @@ class Job {
       const response = await fetch(`/api/${this.kind}`, { method: "POST", body: inputs, signal: controller.signal });
       if (!response.ok) throw new Error((await response.text()) || `Failed with status ${response.status}`);
       this.count++;
-      const base = this.kind === "speak" ? "speech" : "converted";
-      const name = this.count === 1 ? `${base}.wav` : `${base}-${this.count}.wav`;
-      const sound = await decode(await response.blob(), name);
       const marks = (response.headers.get("x-marks") ?? "").split(",").filter(Boolean).map(Number);
       const device = decodeURIComponent(response.headers.get("x-device") ?? "");
-      this.show({ sound, device, seconds: (performance.now() - started) / 1000, marks, original, inputs });
+      const seconds = (performance.now() - started) / 1000;
+      const blob = await response.blob();
+      if (this.kind === "clean" && original) {
+        const title = original.name.replace(/\.[^.]+$/, "") || "recording";
+        const speech = await decode(blob, `${title}-speech.wav`, original.rate);
+        const background = soundOf(
+          original.samples.map((value, at) => value - (speech.samples[at] ?? 0)),
+          original.rate,
+          `${title}-background.wav`,
+        );
+        const tracks = [
+          { label: "Original", sound: { ...original, name: `${title}.wav` } },
+          { label: "Speech", sound: speech },
+          { label: "Background", sound: background },
+        ];
+        this.show({ title, sound: speech, device, seconds, marks, tracks, inputs });
+        return;
+      }
+      const base = this.kind === "speak" ? "speech" : "converted";
+      const name = this.count === 1 ? `${base}.wav` : `${base}-${this.count}.wav`;
+      const sound = await decode(blob, name);
+      const tracks = original && [
+        { label: "Original", sound: original },
+        { label: "Converted", sound },
+      ];
+      this.show({ title: name, sound, device, seconds, marks, tracks, inputs });
     } catch (error) {
       if (controller.signal.aborted) this.settle(() => this.outcome.replaceChildren());
       else {
@@ -733,7 +779,7 @@ class Job {
     const steps = h("div", "steps");
     const now = h("p", "now");
     now.hidden = true;
-    const title = this.kind === "speak" ? "Speaking" : "Converting";
+    const title = { speak: "Speaking", convert: "Converting", clean: "Cleaning" }[this.kind];
     const unit = this.kind === "speak" ? "Part" : "Piece";
     const el = h(
       "section",
@@ -802,15 +848,21 @@ class Job {
     const download = h("a", "button quiet", icon("download"), "Download");
     download.href = take.sound.url;
     download.download = take.sound.name;
+    const original = take.tracks?.[0]?.sound;
     const length =
-      take.original && Math.abs(take.original.duration - take.sound.duration) < 0.1
+      this.kind === "convert" && original && Math.abs(original.duration - take.sound.duration) < 0.1
         ? "same length"
         : `made in ${Math.round(take.seconds)} s`;
     const tools = h("span", "tools");
     let stop: () => void;
     let body: HTMLElement;
-    if (take.original) {
-      const compare = new Compare(take.original, take.sound);
+    if (take.tracks) {
+      const compare = new Compare(take.tracks, { active: 1, labelled: this.kind === "clean" });
+      compare.onChoose = ({ sound }) => {
+        download.href = sound.url;
+        download.download = sound.name;
+      };
+      compare.onChoose(take.tracks[1]!);
       tools.append(compare.switcher, download);
       body = compare.el;
       stop = () => compare.stop();
@@ -829,7 +881,7 @@ class Job {
       h(
         "div",
         "result-head",
-        h("strong", "", take.sound.name),
+        h("strong", "", take.title),
         h("span", "hint", `${clock(take.sound.duration)} · ${length}`),
         tools,
       ),
@@ -892,7 +944,9 @@ class Job {
     $(this.view, ".actions .hint").textContent =
       this.kind === "convert"
         ? "Keeps the words and timing, changes the voice"
-        : slot?.sound && slot.sound.duration > VOICE_SECONDS
+        : this.kind === "clean"
+          ? "Splits speech from everything else"
+          : slot?.sound && slot.sound.duration > VOICE_SECONDS
           ? `Uses ${VOICE_SECONDS} s of the voice, from ${clock(slot.start)}`
           : "";
     if (this.run.phase === "running") {
@@ -903,7 +957,7 @@ class Job {
       this.button.classList.add("cancel");
       this.button.disabled = false;
     } else {
-      this.button.replaceChildren(this.kind === "speak" ? "Speak" : "Convert");
+      this.button.replaceChildren({ speak: "Speak", convert: "Convert", clean: "Clean" }[this.kind]);
       this.button.classList.remove("cancel");
       this.button.disabled = elsewhere || !this.complete();
     }
@@ -946,7 +1000,8 @@ function startApp() {
     localStorage.setItem("theme", document.documentElement.classList.contains("dark") ? "light" : "dark");
     applyTheme();
   };
-  go(localStorage.getItem("view") === "convert" ? "convert" : "speak");
+  const last = localStorage.getItem("view") as View;
+  go(views.includes(last) ? last : "speak");
   setupSheet();
   setupHelp();
 }

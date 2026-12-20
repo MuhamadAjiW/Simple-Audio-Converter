@@ -9,6 +9,8 @@ Models, under the Apache License, Version 2.0
   converted to GGUF by DennisHuang648: https://huggingface.co/DennisHuang648/VoxCPM2-GGUF
 - Fun-CosyVoice3-0.5B-2512, by FunAudioLLM: https://huggingface.co/FunAudioLLM/Fun-CosyVoice3-0.5B-2512
   converted to ONNX by Lourdle: https://huggingface.co/Lourdle/Fun-CosyVoice3-0.5B-2512_ONNX
+- Inworld Voice Isolator v1, by Inworld AI: https://huggingface.co/inworld/voice-isolator
+  converted to ONNX for this app; its NOTICE is below
 
 Software
 - llama.cpp-omni, MIT License, text below: https://github.com/tc-mb/llama.cpp-omni
@@ -22,6 +24,30 @@ Software
 The Microsoft Visual C++ Redistributable is not part of Win Voice. On a PC that
 lacks it, Win Voice offers to download Microsoft's installer from Microsoft. It
 installs under Microsoft's own license terms.
+
+------------------------------------------------------------------------
+
+Inworld Voice Isolator
+Copyright 2026 Inworld AI
+
+The model weights were trained on Inworld's first-party data, including data
+purchased from vendors under private terms, and on these third-party datasets:
+
+- VocalSet — CC BY 4.0, https://zenodo.org/records/1442513
+- IndicVoices-R — CC BY 4.0,
+  https://huggingface.co/datasets/ai4bharat/indicvoices_r
+- VCTK — ODC-By 1.0, https://datashare.ed.ac.uk/handle/10283/2119
+
+This product optionally downloads and uses, at runtime, third-party models and
+libraries that remain under their own licenses:
+
+- Mamba selective-scan kernels (mamba-ssm, causal-conv1d) — Apache-2.0,
+  https://github.com/state-spaces/mamba (optional [fast] extra; without it
+  the same scan runs in plain PyTorch).
+
+The golden parity fixtures include a modified LibriSpeech recording under
+CC BY 4.0; see tests/fixtures/README.md. They are not included in the Python
+package.
 
 ------------------------------------------------------------------------
 

@@ -1,6 +1,6 @@
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { isMainThread } from "node:worker_threads";
-import { type Backend, type InferenceSession, type OnnxValue, registerBackend, Tensor } from "onnxruntime-common";
+import { type Backend, InferenceSession, type OnnxValue, registerBackend, Tensor } from "onnxruntime-common";
 import { ortDir } from "../paths.ts";
 
 export { InferenceSession, Tensor } from "onnxruntime-common";
@@ -57,4 +57,61 @@ export function backends(): string[] {
   names = binding.listSupportedBackends().map(({ name }) => name);
   for (const name of names) registerBackend(name, backend, 100);
   return names;
+}
+
+export type Device = "dml" | "cpu";
+
+/** DirectML then the CPU on Windows, the CPU elsewhere. */
+export function defaultDevices(): Device[] {
+  return process.platform === "win32" ? ["dml", "cpu"] : ["cpu"];
+}
+
+const deviceOptions: Record<Device, InferenceSession.SessionOptions> = {
+  // DirectML cannot run with memory patterns or parallel execution.
+  dml: { executionProviders: ["dml"], enableMemPattern: false, executionMode: "sequential" },
+  cpu: { executionProviders: ["cpu"] },
+};
+
+/** What a conversion tells whoever runs it: the device each model opens on, and the share done of how many pieces. */
+export type Report = { device(device: Device): void; progress(share: number, pieces: number): void };
+
+// A device that cannot open a session cannot open the next model's either.
+const unusable = new Set<Device>();
+
+/** Opens the model on the first device that can run it, falling back to the next when one fails. */
+export async function withModel<T>(
+  path: string,
+  devices: Device[],
+  report: Report,
+  use: (session: InferenceSession) => Promise<T>,
+): Promise<T> {
+  const available = backends();
+  const name = basename(path, ".onnx");
+  let failure: unknown = new Error(`No execution provider for ${name}`);
+  const candidates = devices.filter((d) => available.includes(d) && !unusable.has(d));
+  // The worker's last stderr line is its error, so only a failure with a fallback is noted.
+  const note = (device: Device, error: unknown) => {
+    if (device !== candidates.at(-1)) console.error(`${name} leaves ${device}: ${String(error).split("\n")[0]}`);
+  };
+  for (const device of candidates) {
+    let session: InferenceSession;
+    try {
+      session = await InferenceSession.create(path, deviceOptions[device]);
+    } catch (error) {
+      unusable.add(device);
+      note(device, error);
+      failure = error;
+      continue;
+    }
+    report.device(device);
+    try {
+      return await use(session);
+    } catch (error) {
+      note(device, error);
+      failure = error;
+    } finally {
+      await session.release();
+    }
+  }
+  throw failure;
 }

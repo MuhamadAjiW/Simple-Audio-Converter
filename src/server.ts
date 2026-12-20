@@ -54,6 +54,10 @@ async function convert(form: FormData): Promise<Upload> {
   return { kind: "convert", source: await wav(form, "source"), voice: await wav(form, "voice") };
 }
 
+async function clean(form: FormData): Promise<Upload> {
+  return { kind: "clean", source: await wav(form, "source") };
+}
+
 function respond(outcome: Outcome): Response {
   switch (outcome.kind) {
     case "done":
@@ -96,6 +100,7 @@ function serve(port: number) {
       "/": page,
       "/api/speak": { POST: job(speak) },
       "/api/convert": { POST: job(convert) },
+      "/api/clean": { POST: job(clean) },
       "/api/progress": { GET: () => Response.json(progress()) },
       "/api/setup": {
         GET: async () => Response.json(await setup()),
