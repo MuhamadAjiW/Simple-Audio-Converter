@@ -1,19 +1,7 @@
-import {
-  copyFileSync,
-  cpSync,
-  existsSync,
-  linkSync,
-  mkdirSync,
-  readdirSync,
-  readFileSync,
-  rmSync,
-  statSync,
-  writeFileSync,
-} from "node:fs";
-import { dirname, join } from "node:path";
+import { copyFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { parseArgs } from "node:util";
 import * as ResEdit from "resedit";
-import models from "./models.json";
 
 const targets = {
   "windows-x64": { bun: "bun-windows-x64", exe: "WinVoice.exe", ort: ["win32", "x64"] },
@@ -34,13 +22,6 @@ if (!existsSync(vendor) || readdirSync(vendor).length === 0) {
   fail(`vendor/voxcpm/${name}/ is missing or empty. Build voxcpm2-cli for ${name} first.`);
 }
 if (!existsSync(ort)) fail(`ONNX Runtime has no binding for ${name}. Run bun install.`);
-const missing = models.filter(({ path, size }) => {
-  const file = join(repo, "models", path);
-  return !existsSync(file) || statSync(file).size !== size;
-});
-if (missing.length > 0) {
-  fail(`Missing or incomplete models: ${missing.map(({ path }) => path).join(", ")}. Run bun run models.`);
-}
 
 const out = join(repo, "dist", name, "WinVoice");
 rmSync(out, { recursive: true, force: true });
@@ -69,19 +50,7 @@ for (const file of ["LICENSE", "NOTICE"]) copyFileSync(join(repo, file), join(ou
 
 cpSync(vendor, join(out, "bin"), { recursive: true });
 cpSync(ort, join(out, "ort"), { recursive: true });
-let copied = 0;
-for (const { path } of models) {
-  const from = join(repo, "models", path);
-  const to = join(out, "models", path);
-  mkdirSync(dirname(to), { recursive: true });
-  try {
-    linkSync(from, to);
-  } catch {
-    copyFileSync(from, to);
-    copied++;
-  }
-}
-console.log(`Bundled ${out}${copied ? `, ${copied} models copied instead of linked` : ""}`);
+console.log(`Bundled ${out}`);
 
 /** Replaces Bun's icon with the app's, for Explorer, the taskbar and the window. */
 function useIcon(exe: string) {

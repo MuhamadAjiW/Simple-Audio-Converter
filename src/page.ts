@@ -1,6 +1,7 @@
 import { writeWav } from "./audio.ts";
 import type { Progress } from "./jobs.ts";
 import { defaults, MAX_SEED, ranges, type Settings } from "./settings.ts";
+import type { Setup } from "./setup.ts";
 import { paragraphsOf } from "./text.ts";
 
 type View = "speak" | "convert";
@@ -38,6 +39,8 @@ const paths = {
   stop: '<rect x="7" y="7" width="10" height="10" rx="1.5"/>',
   download: '<path d="M12 4v11m-4.5-4.5L12 15l4.5-4.5M5 19.5h14"/>',
   refresh: '<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4v4.5H15"/>',
+  check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  alert: '<path d="M12 7v6M12 16.5v.2"/>',
 };
 
 function icon(name: keyof typeof paths, filled = false): SVGSVGElement {
@@ -1079,8 +1082,9 @@ function showTerms() {
   const section = fillTerms();
   $(section, ".accept:not(.done)").onclick = async () => {
     const response = await fetch("/api/terms", { method: "POST" });
-    if (response.ok) startApp();
-    else fail("The choice could not be saved.");
+    if (!response.ok) return fail("The choice could not be saved.");
+    await setup();
+    startApp();
   };
   $(section, ".decline").onclick = async () => {
     const quit = (window as unknown as { winVoiceQuit?: () => Promise<void> }).winVoiceQuit;
@@ -1089,6 +1093,105 @@ function showTerms() {
     section.replaceChildren(h("h1", "", "You can close this tab."));
   };
   section.hidden = false;
+}
+
+/** Each page's models, by the folder they download into. A page with no models has no row. */
+const modelGroups = [
+  { prefix: "voxcpm2/", name: "Speak", model: "VoxCPM2" },
+  { prefix: "cosyvoice/", name: "Convert", model: "CosyVoice 3" },
+  { prefix: "clean/", name: "Clean", model: "Speech isolator" },
+];
+
+const sum = (values: number[]) => values.reduce((total, value) => total + value, 0);
+const gigabytes = (bytes: number, digits: number) => String(Number((bytes / 1e9).toFixed(digits)));
+
+function timeLeft(seconds: number) {
+  return seconds < 60 ? "less than a minute left" : `about ${Math.ceil(seconds / 60)} min left`;
+}
+
+function perSecond(speed: number) {
+  const megabytes = speed / 1e6;
+  return `${megabytes >= 10 ? Math.round(megabytes) : megabytes.toFixed(1)} MB/s`;
+}
+
+function renderSetup(section: HTMLElement, state: Exclude<Setup, { kind: "done" }>) {
+  const { files } = state;
+  const total = sum(files.map((file) => file.size));
+  const have = sum(files.map((file) => file.have));
+  const failed = state.kind === "failed";
+  const items = $(section, ".items");
+  if (!items.childElementCount) {
+    for (const group of modelGroups.filter(({ prefix }) => files.some(({ path }) => path.startsWith(prefix)))) {
+      const row = h("div", "item", h("span", "state"), h("span", "name", group.name, h("small", "", group.model)));
+      row.append(h("span", "", h("div", "bar", h("i"))), h("span", "size"));
+      row.dataset.prefix = group.prefix;
+      items.append(row);
+    }
+  }
+  for (const row of items.children as HTMLCollectionOf<HTMLElement>) {
+    const prefix = row.dataset.prefix!;
+    const mine = files.filter(({ path }) => path.startsWith(prefix));
+    const size = sum(mine.map((file) => file.size));
+    const got = sum(mine.map((file) => file.have));
+    const active = state.kind !== "idle" && state.path.startsWith(prefix);
+    const kind = got === size ? "done" : active ? (failed ? "fail" : "now") : "wait";
+    const badge = $(row, ".state");
+    if (badge.dataset.kind !== kind) {
+      badge.dataset.kind = kind;
+      badge.className = `state ${kind}`;
+      badge.replaceChildren(...(kind === "done" ? [icon("check")] : kind === "fail" ? [icon("alert")] : []));
+    }
+    const bar = $(row, ".bar");
+    bar.hidden = kind !== "now" && kind !== "fail";
+    bar.classList.toggle("error", kind === "fail");
+    $(bar, "i").style.width = `${(got / size) * 100}%`;
+    $(row, ".size").textContent =
+      got > 0 && got < size ? `${gigabytes(got, 2)} of ${gigabytes(size, 2)} GB` : `${gigabytes(size, 2)} GB`;
+  }
+  const amount = `${gigabytes(have, 1)} of ${gigabytes(total, 1)} GB`;
+  $(section, ".line strong").textContent = failed ? `Stopped at ${amount}` : amount;
+  let note = "Starting";
+  if (failed) note = "Nothing downloaded is lost";
+  else if (state.kind === "downloading") {
+    const { already, speed } = state;
+    const first = already > 0 ? `${gigabytes(already, 2)} GB was already here` : speed > 0 ? perSecond(speed) : "";
+    note = [first, speed > 0 ? timeLeft((total - have) / speed) : "Starting"].filter(Boolean).join(" · ");
+  }
+  $(section, ".line span").textContent = note;
+  const bar = $(section, ".total > .bar");
+  bar.classList.toggle("error", failed);
+  $(bar, "i").style.width = `${(have / total) * 100}%`;
+  const error = $(section, ".error-text");
+  error.hidden = !failed;
+  error.textContent = failed ? state.message : "";
+  $(section, ".hint").textContent = failed
+    ? `Retry carries on from ${gigabytes(have, 1)} GB`
+    : "You can close the app. It carries on next time.";
+  $(section, ".retry").hidden = !failed;
+}
+
+/** Shows the setup screen until every model is in place, downloading the ones missing. */
+async function setup() {
+  const poll = async () => (await (await fetch("/api/setup")).json()) as Setup;
+  const begin = () => fetch("/api/setup", { method: "POST" });
+  let state = await poll();
+  if (state.kind === "done") return;
+  const section = $(document, ".setup");
+  const retry = $(section, ".retry");
+  $(document, ".terms").hidden = true;
+  section.hidden = false;
+  while (state.kind !== "done") {
+    renderSetup(section, state);
+    if (state.kind === "failed") {
+      await new Promise((resolve) => (retry.onclick = resolve));
+      await begin();
+    } else {
+      if (state.kind === "idle") await begin();
+      await new Promise((resolve) => setTimeout(resolve, 500));
+    }
+    state = await poll();
+  }
+  section.hidden = true;
 }
 
 /** Scales the page with the window past 1440 × 900, up to 1.3 times. */
@@ -1104,5 +1207,6 @@ dark.addEventListener("change", applyTheme);
 terms = (await (await fetch("/api/terms")).json()) as Terms;
 if (terms.accepted) {
   settings = (await (await fetch("/api/settings")).json()) as Settings;
+  await setup();
   startApp();
 } else showTerms();

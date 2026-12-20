@@ -6,6 +6,7 @@ import page from "./page.html";
 import { compiled, dataDir } from "./paths.ts";
 import { type Outcome, progress, run, stop, type Upload } from "./runner.ts";
 import { parseSettings, type Settings } from "./settings.ts";
+import { setup, start } from "./setup.ts";
 import { accept, accepted, terms } from "./terms.ts";
 
 const port = 47860;
@@ -96,6 +97,14 @@ function serve(port: number) {
       "/api/speak": { POST: job(speak) },
       "/api/convert": { POST: job(convert) },
       "/api/progress": { GET: () => Response.json(progress()) },
+      "/api/setup": {
+        GET: async () => Response.json(await setup()),
+        POST: async () => {
+          if (!(await accepted())) return new Response("Accept the license first", { status: 403 });
+          start();
+          return new Response(null, { status: 204 });
+        },
+      },
       "/api/settings": {
         GET: async () => Response.json(await loadSettings()),
         PUT: async (request) => {
