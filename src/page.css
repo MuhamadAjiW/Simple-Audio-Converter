@@ -856,6 +856,160 @@ a.icon-button {
   justify-content: flex-end;
 }
 
+/* The first-run download, after the license and before the app. */
+main:has(> .setup:not([hidden])) {
+  display: flex;
+  height: auto;
+  min-height: 100%;
+  flex-direction: column;
+  justify-content: center;
+  padding-left: 40px;
+}
+.setup {
+  display: flex;
+  width: 100%;
+  max-width: 640px;
+  flex-direction: column;
+  gap: 16px;
+  margin: 0 auto;
+  animation: view-in var(--duration-base) var(--ease-out);
+}
+.setup .lead {
+  margin: -6px 4px 0;
+  color: var(--text-muted);
+  font-size: 14px;
+}
+.setup .total {
+  padding: 20px 22px 18px;
+}
+.setup .line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.setup .line strong {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.setup .line span {
+  color: var(--text-muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.setup .bar {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--fill-strong);
+}
+.setup .bar i {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent);
+  transition:
+    width var(--duration-slow) var(--ease-out),
+    background-color var(--duration-base) var(--ease-out);
+}
+.setup .bar.error i {
+  background: var(--error);
+}
+.setup .items {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 18px;
+}
+.setup .item {
+  display: grid;
+  height: 44px;
+  grid-template-columns: 24px 1fr 120px 92px;
+  align-items: center;
+  gap: 12px;
+  padding: 0 4px;
+}
+.setup .item .name {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+.setup .item small {
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 16px;
+}
+.setup .item .size {
+  color: var(--text-muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+.setup .item .bar {
+  height: 4px;
+}
+.setup .state {
+  display: grid;
+  width: 20px;
+  height: 20px;
+  place-items: center;
+  border-radius: 50%;
+  transition:
+    background-color var(--duration-base) var(--ease-out),
+    box-shadow var(--duration-base) var(--ease-out);
+}
+.setup .state.done {
+  background: var(--accent);
+  color: var(--accent-contrast);
+  animation: pop var(--duration-slow) var(--ease-spring);
+}
+.setup .state.wait {
+  box-shadow: inset 0 0 0 1.5px var(--fill-strong);
+}
+.setup .state.now {
+  box-shadow: inset 0 0 0 2px var(--accent);
+  animation: breathe 900ms var(--ease-out) infinite alternate;
+}
+.setup .state.fail {
+  background: var(--error);
+  color: var(--bg);
+}
+.setup .state svg {
+  width: 12px;
+  height: 12px;
+  stroke-width: 2.4;
+}
+.setup .error-text {
+  margin: 14px 0 0;
+  padding: 10px 12px;
+  border-radius: var(--radius-control);
+  background: color-mix(in srgb, var(--error) 10%, transparent);
+  color: var(--error);
+  font-size: 13px;
+}
+@keyframes pop {
+  from {
+    transform: scale(0.6);
+  }
+}
+@media (max-width: 720px) {
+  main:has(> .setup:not([hidden])) {
+    padding: 20px 16px;
+  }
+  .setup .total {
+    padding: 16px 16px 14px;
+  }
+  .setup .item {
+    grid-template-columns: 20px 1fr 48px auto;
+    gap: 10px;
+    padding: 0;
+  }
+}
+
 .toast {
   position: fixed;
   bottom: 24px;

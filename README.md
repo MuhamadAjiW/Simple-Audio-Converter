@@ -21,12 +21,13 @@ bun run dev      # opens the window; add --browser to use the browser instead
 bun run bundle   # dist/windows-x64/WinVoice/
 ```
 
-The folder holds `WinVoice.exe`, `bin/` with VoxCPM2's command, `ort/` with ONNX Runtime, `models/`, `LICENSE` and `NOTICE`. The bundle writes `assets/icon.ico` into the executable; `bun run icon` draws it again from `assets/icon.svg`.
+The folder holds `WinVoice.exe`, `bin/` with VoxCPM2's command, `ort/` with ONNX Runtime, `LICENSE` and `NOTICE`, and no models. Zip the folder and attach the zip to the GitHub release. The bundle writes `assets/icon.ico` into the executable; `bun run icon` draws it again from `assets/icon.svg`.
 
 On first start:
 
 - A PC without the Microsoft Visual C++ Runtime offers to download Microsoft's installer, which shows Microsoft's license terms. ONNX Runtime and the window need the runtime.
 - The app shows its license and the third-party notices once, and runs only after they are accepted. A change to either text asks again.
+- The app downloads the pinned models into `models/` beside the executable, one file at a time, and checks each file's hash. A download that was closed or failed carries on from where it stopped. Deleting the folder removes the models with the app.
 
 ## License
 
