@@ -1,11 +1,15 @@
 import { openExternal } from "./open.ts";
+import { compiled } from "./paths.ts";
 import { ensureRuntime } from "./runtime.ts";
 import type { FromServer } from "./server.ts";
+import { unpack } from "./unpack.ts";
 
 if (process.platform === "win32") await ensureRuntime();
+if (compiled) await unpack();
 
 // The window's loop blocks this thread, so the server runs on its own.
-const server = new Worker(Bun.resolveSync("./server.ts", import.meta.dir));
+// The executable's root is the repository, because the bundle also carries files from dist/.
+const server = new Worker(compiled ? "./src/server.ts" : Bun.resolveSync("./server.ts", import.meta.dir));
 
 function next(kind: FromServer["kind"]): Promise<FromServer> {
   return new Promise((resolve) => {
