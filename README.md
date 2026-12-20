@@ -10,10 +10,12 @@ A one-page tool that reads text aloud in a voice from a recording, and says a re
 
 ```sh
 bun install
-bun run models   # downloads the pinned weights into models/, 5.6 GB
+bun run models   # downloads the pinned weights into models/, 6.5 GB
 bun run voxcpm   # builds voxcpm2-cli for macOS and Windows into vendor/
 bun run dev      # opens the window; add --browser to use the browser instead
 ```
+
+Inworld publishes the Voice Isolator only as PyTorch weights, so its ONNX file is exported once and attached to the `models-1` release. `scripts/export-voice-isolator.py` rebuilds the same file from `denoiser.safetensors` at the revision named in that release, with the `inworld-voice-isolation` package, torch and onnx installed.
 
 ## Ship
 

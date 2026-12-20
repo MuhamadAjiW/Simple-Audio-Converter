@@ -3,7 +3,7 @@ import type { Pcm } from "../audio.ts";
 import { modelsDir } from "../paths.ts";
 import { resample } from "./dsp.ts";
 import { speakerFbank, tokenizerMel, voiceMel } from "./features.ts";
-import { backends, InferenceSession, Tensor } from "./ort.ts";
+import { defaultDevices, type Device, InferenceSession, type Report, Tensor, withModel } from "./ort.ts";
 
 export const RATE = 24000;
 const HEARD_RATE = 16000;
@@ -14,61 +14,7 @@ const UNIT = (HEARD_RATE * 40) / 1000;
 // Memory grows with the tokens of one piece.
 const PIECE = HEARD_RATE * 20;
 
-export type Device = "dml" | "cpu";
-
-/** DirectML then the CPU on Windows, the CPU elsewhere. */
-export function defaultDevices(): Device[] {
-  return process.platform === "win32" ? ["dml", "cpu"] : ["cpu"];
-}
-
-const deviceOptions: Record<Device, InferenceSession.SessionOptions> = {
-  // DirectML cannot run with memory patterns or parallel execution.
-  dml: { executionProviders: ["dml"], enableMemPattern: false, executionMode: "sequential" },
-  cpu: { executionProviders: ["cpu"] },
-};
-
-/** What a conversion tells whoever runs it: the device each model opens on, and the share done of how many pieces. */
-export type Report = { device(device: Device): void; progress(share: number, pieces: number): void };
-
-// A device that cannot open a session cannot open the next model's either.
-const unusable = new Set<Device>();
-
-async function withModel<T>(
-  name: string,
-  devices: Device[],
-  report: Report,
-  use: (session: InferenceSession) => Promise<T>,
-): Promise<T> {
-  const available = backends();
-  const path = join(modelsDir, "cosyvoice", `${name}.onnx`);
-  let failure: unknown = new Error(`No execution provider for ${name}`);
-  const candidates = devices.filter((d) => available.includes(d) && !unusable.has(d));
-  // The worker's last stderr line is its error, so only a failure with a fallback is noted.
-  const note = (device: Device, error: unknown) => {
-    if (device !== candidates.at(-1)) console.error(`${name} leaves ${device}: ${String(error).split("\n")[0]}`);
-  };
-  for (const device of candidates) {
-    let session: InferenceSession;
-    try {
-      session = await InferenceSession.create(path, deviceOptions[device]);
-    } catch (error) {
-      unusable.add(device);
-      note(device, error);
-      failure = error;
-      continue;
-    }
-    report.device(device);
-    try {
-      return await use(session);
-    } catch (error) {
-      note(device, error);
-      failure = error;
-    } finally {
-      await session.release();
-    }
-  }
-  throw failure;
-}
+const model = (name: string) => join(modelsDir, "cosyvoice", `${name}.onnx`);
 
 /** The first seconds of the voice, raised so its peak is at least half of full scale. */
 function voiceSample({ rate, samples }: Pcm): Float32Array {
@@ -137,7 +83,7 @@ export async function convert(
   const reached = (step: number) => report.progress(step / (3 * n + 2), n);
 
   // Each model is freed before the next loads, so only the largest is ever in memory.
-  const [voiceTokens, sourceTokens] = await withModel("speech_tokenizer_v3", devices, report, async (session) => {
+  const [voiceTokens, sourceTokens] = await withModel(model("speech_tokenizer_v3"), devices, report, async (session) => {
     const voiceTokens = await tokenize(session, voiceHeard);
     reached(1);
     const sourceTokens: Int32Array[] = [];
@@ -149,7 +95,7 @@ export async function convert(
   });
   if (sourceTokens.some((tokens) => tokens.length === 0)) throw new Error("The source recording is too short");
 
-  const embedding = await withModel("campplus", devices, report, async (session) => {
+  const embedding = await withModel(model("campplus"), devices, report, async (session) => {
     const fbank = speakerFbank(voiceHeard);
     const result = await session.run({ input: new Tensor("float32", fbank.data, [1, fbank.count, fbank.width]) });
     reached(n + 2);
@@ -164,7 +110,7 @@ export async function convert(
   const promptFeat = new Tensor("float32", mel.data.slice(0, count * 2 * mel.width), [1, count * 2, mel.width]);
   const speaker = new Tensor("float32", embedding, [1, embedding.length]);
 
-  const mels = await withModel("flow", devices, report, async (session) => {
+  const mels = await withModel(model("flow"), devices, report, async (session) => {
     const mels: Tensor[] = [];
     for (const tokens of sourceTokens) {
       const result = await session.run({
@@ -180,7 +126,7 @@ export async function convert(
     return mels;
   });
 
-  const speech = await withModel("hift", devices, report, async (session) => {
+  const speech = await withModel(model("hift"), devices, report, async (session) => {
     const parts: Float32Array[] = [];
     for (const speechFeat of mels) {
       const result = await session.run({ speech_feat: speechFeat });

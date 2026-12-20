@@ -701,6 +701,8 @@ a.icon-button {
 }
 .result-head .tools {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   align-items: center;
   gap: 8px;
   margin-left: auto;
@@ -784,6 +786,18 @@ a.icon-button {
 }
 .lanes .wave.on {
   opacity: 1;
+}
+.lane-names {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.lane-names small {
+  display: flex;
+  height: 34px;
+  align-items: center;
+  color: var(--text-muted);
+  font-size: 12px;
 }
 
 /* This session's earlier results. */
@@ -1206,7 +1220,8 @@ main:has(> .setup:not([hidden])) {
   .side .big .wave {
     height: 80px;
   }
-  .side .lanes .wave {
+  .side .lanes .wave,
+  .side .lane-names small {
     height: 48px;
   }
   .terms {

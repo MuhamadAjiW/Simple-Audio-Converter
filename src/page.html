@@ -21,6 +21,10 @@
         <svg viewBox="0 0 24 24"><path d="M4 8.5h14M14.5 5 18 8.5 14.5 12M20 15.5H6M9.5 12 6 15.5 9.5 19" /></svg>
         <i class="busy"></i>
       </button>
+      <button type="button" data-go="clean" aria-label="Clean" title="Clean">
+        <svg viewBox="0 0 24 24"><path d="M4 12h2l2-5 3 10 3-8 2 3h4" /></svg>
+        <i class="busy"></i>
+      </button>
       <hr />
       <button type="button" class="theme" aria-label="Theme" title="Theme">
         <svg class="moon" viewBox="0 0 24 24"><path d="M19.5 14.5A8 8 0 1 1 9.5 4.5a6.5 6.5 0 0 0 10 10Z" /></svg>
@@ -42,6 +46,7 @@
       <ul class="credits">
         <li><span>VoxCPM2 · OpenBMB</span><span>Apache 2.0</span></li>
         <li><span>CosyVoice 3 · FunAudioLLM</span><span>Apache 2.0</span></li>
+        <li><span>Voice Isolator · Inworld AI</span><span>Apache 2.0</span></li>
       </ul>
       <h3>Software</h3>
       <ul class="credits">
@@ -92,6 +97,18 @@
           <div class="card slot" data-name="source" data-label="Recording"></div>
           <div class="card slot" data-name="voice" data-label="Voice sample"></div>
           <div class="actions"><span class="hint"></span><button class="run" type="submit">Convert</button></div>
+        </form>
+        <div class="side">
+          <div class="outcome"></div>
+          <section class="earlier" hidden><h2>Earlier</h2><div class="rows"></div></section>
+        </div>
+      </section>
+
+      <section class="view" data-view="clean" hidden>
+        <header class="head"><h1>Clean</h1><span class="device" hidden></span></header>
+        <form class="job" data-job="clean">
+          <div class="card slot" data-name="source" data-label="Recording or video"></div>
+          <div class="actions"><span class="hint"></span><button class="run" type="submit">Clean</button></div>
         </form>
         <div class="side">
           <div class="outcome"></div>
