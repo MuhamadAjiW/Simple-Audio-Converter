@@ -27,12 +27,16 @@ const deviceOptions: Record<Device, InferenceSession.SessionOptions> = {
   cpu: { executionProviders: ["cpu"] },
 };
 
+/** What a conversion tells whoever runs it: the device each model opens on, and the share done of how many pieces. */
+export type Report = { device(device: Device): void; progress(share: number, pieces: number): void };
+
 // A device that cannot open a session cannot open the next model's either.
 const unusable = new Set<Device>();
 
 async function withModel<T>(
   name: string,
   devices: Device[],
+  report: Report,
   use: (session: InferenceSession) => Promise<T>,
 ): Promise<T> {
   const available = backends();
@@ -53,6 +57,7 @@ async function withModel<T>(
       failure = error;
       continue;
     }
+    report.device(device);
     try {
       return await use(session);
     } catch (error) {
@@ -117,24 +122,37 @@ async function tokenize(session: InferenceSession, samples: Float32Array): Promi
 }
 
 /** Says the source again in the voice, keeping the source's words and timing. Returns 24 kHz audio. */
-export async function convert(source: Pcm, voice: Pcm, devices = defaultDevices()): Promise<Float32Array> {
+export async function convert(
+  source: Pcm,
+  voice: Pcm,
+  report: Report,
+  devices = defaultDevices(),
+): Promise<Float32Array> {
   const sample = voiceSample(voice);
   const voiceHeard = resample(sample, voice.rate, HEARD_RATE);
   const voiceFull = resample(sample, voice.rate, RATE);
   const sourcePieces = pieces(resample(source.samples, source.rate, HEARD_RATE));
+  const n = sourcePieces.length;
+  // Each piece passes three models and the voice two; a step's number holds when a model retries on the CPU.
+  const reached = (step: number) => report.progress(step / (3 * n + 2), n);
 
   // Each model is freed before the next loads, so only the largest is ever in memory.
-  const [voiceTokens, sourceTokens] = await withModel("speech_tokenizer_v3", devices, async (session) => {
+  const [voiceTokens, sourceTokens] = await withModel("speech_tokenizer_v3", devices, report, async (session) => {
     const voiceTokens = await tokenize(session, voiceHeard);
+    reached(1);
     const sourceTokens: Int32Array[] = [];
-    for (const piece of sourcePieces) sourceTokens.push(await tokenize(session, piece));
+    for (const piece of sourcePieces) {
+      sourceTokens.push(await tokenize(session, piece));
+      reached(1 + sourceTokens.length);
+    }
     return [voiceTokens, sourceTokens] as const;
   });
   if (sourceTokens.some((tokens) => tokens.length === 0)) throw new Error("The source recording is too short");
 
-  const embedding = await withModel("campplus", devices, async (session) => {
+  const embedding = await withModel("campplus", devices, report, async (session) => {
     const fbank = speakerFbank(voiceHeard);
     const result = await session.run({ input: new Tensor("float32", fbank.data, [1, fbank.count, fbank.width]) });
+    reached(n + 2);
     return result.output?.data as Float32Array;
   });
 
@@ -146,7 +164,7 @@ export async function convert(source: Pcm, voice: Pcm, devices = defaultDevices(
   const promptFeat = new Tensor("float32", mel.data.slice(0, count * 2 * mel.width), [1, count * 2, mel.width]);
   const speaker = new Tensor("float32", embedding, [1, embedding.length]);
 
-  const mels = await withModel("flow", devices, async (session) => {
+  const mels = await withModel("flow", devices, report, async (session) => {
     const mels: Tensor[] = [];
     for (const tokens of sourceTokens) {
       const result = await session.run({
@@ -157,15 +175,17 @@ export async function convert(source: Pcm, voice: Pcm, devices = defaultDevices(
       });
       if (!result.tts_mel) throw new Error("The flow model returned no mel");
       mels.push(result.tts_mel);
+      reached(n + 2 + mels.length);
     }
     return mels;
   });
 
-  const speech = await withModel("hift", devices, async (session) => {
+  const speech = await withModel("hift", devices, report, async (session) => {
     const parts: Float32Array[] = [];
     for (const speechFeat of mels) {
       const result = await session.run({ speech_feat: speechFeat });
       parts.push(result.generated_speech?.data as Float32Array);
+      reached(2 * n + 2 + parts.length);
     }
     return parts;
   });

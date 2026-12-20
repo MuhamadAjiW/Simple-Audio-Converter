@@ -1,21 +1,17 @@
 import { availableParallelism } from "node:os";
 import { join } from "node:path";
 import { type Pcm, readWav, writeWav } from "./audio.ts";
-import type { Launch } from "./jobs.ts";
+import type { Task, Watch } from "./jobs.ts";
 import { modelsDir, voxcpmDir } from "./paths.ts";
+import { paragraphsOf } from "./text.ts";
 
 /** The voice encoder's rate. The runtime would resample linearly, which aliases. */
 const VOICE_RATE = 16000;
 const VOICE_SECONDS = 10;
-/** A decode step makes 0.16 s and a part stops at 200 steps, 32 s; 200 Indonesian characters took 69 steps, 11 s. */
-const PART_CHARS = 200;
 
 /** Writes the voice and the text where the command reads them, and returns the command. */
-export async function speakLaunch(job: { text: string; voice: string }, out: string, tmp: string): Promise<Launch> {
-  const paragraphs = job.text
-    .split(/\r\n|[\n\r\u2028\u2029]/)
-    .map((line) => split(line, PART_CHARS))
-    .filter((parts) => parts.length > 0);
+export async function speakLaunch(job: { text: string; voice: string }, out: string, tmp: string): Promise<Task> {
+  const paragraphs = paragraphsOf(job.text);
   if (paragraphs.length === 0) throw new Error("No text to read");
 
   const voice = readWav(new Uint8Array(await Bun.file(job.voice).arrayBuffer()));
@@ -40,45 +36,57 @@ export async function speakLaunch(job: { text: string; voice: string }, out: str
     join(modelsDir, "voxcpm2", "acoustic.gguf"),
   ];
   // The command retries a failed GPU run itself; this covers a driver that kills the process.
-  return { argv, fallback: { argv: [...argv, "--cpu"] } };
+  return { launch: { argv, fallback: { argv: [...argv, "--cpu"] } }, watch: speakWatch(paragraphs) };
 }
 
-// Each keeps its separator in one capture group, so the pieces join back into the line.
-const separators = [/([.!?…]+["'”’)\]]*\s+|[。！？]+\s*)/u, /([,;:]\s+|[，、；：]\s*)/u, /(\s+)/u];
+// The command's silence between paragraphs.
+const PAUSE = 0.4;
+const apis: Record<string, string> = { MTL: "Metal", Vulkan: "Vulkan", CUDA: "CUDA" };
 
-/** Cuts a line at sentence ends, then commas, then spaces, then anywhere, packing pieces up to `limit` characters. */
-function split(text: string, limit: number, level = 0): string[] {
-  if (text.trim().length <= limit) return text.trim() ? [text.trim()] : [];
-  const separator = separators[level];
-  const pieces = separator ? cut(text, separator) : chunks(text, limit);
-  const parts: string[] = [];
-  let current = "";
-  for (const piece of pieces) {
-    if ((current + piece).trim().length <= limit) {
-      current += piece;
-      continue;
-    }
-    if (current.trim()) parts.push(current.trim());
-    current = "";
-    if (piece.trim().length <= limit) current = piece;
-    else parts.push(...split(piece, limit, level + 1));
+/** Follows the command's log: the device it loads, then one line per part with the part's length. */
+function speakWatch(paragraphs: string[][]): Watch {
+  const parts = paragraphs.flat();
+  // The parts that open a paragraph after the first, which the command delays by a pause.
+  const opens = new Set<number>();
+  let first = 0;
+  for (const paragraph of paragraphs) {
+    if (first > 0) opens.add(first);
+    first += paragraph.length;
   }
-  if (current.trim()) parts.push(current.trim());
-  return parts;
-}
-
-function cut(text: string, separator: RegExp): string[] {
-  const raw = text.split(separator);
-  const pieces: string[] = [];
-  for (let i = 0; i < raw.length; i += 2) pieces.push(raw[i]! + (raw[i + 1] ?? ""));
-  return pieces;
-}
-
-function chunks(text: string, size: number): string[] {
-  const chars = Array.from(text);
-  const pieces: string[] = [];
-  for (let i = 0; i < chars.length; i += size) pieces.push(chars.slice(i, i + size).join(""));
-  return pieces;
+  let device: string | null = null;
+  let lengths: number[] = [];
+  return {
+    read(line) {
+      const backend = /^\s*Backend:\s+(GPU|CPU)/.exec(line);
+      // A GPU run that failed starts again on the CPU, from the first part.
+      if (backend) {
+        lengths = [];
+        device = backend[1] === "CPU" ? "CPU" : null;
+        return false;
+      }
+      const gpu = /using device (\S+) \((.+?)\)/.exec(line);
+      if (gpu) {
+        const id = gpu[1]!.replace(/\d+$/, "");
+        device = `${gpu[2]} · ${apis[id] ?? id}`;
+        return false;
+      }
+      const part = /^Part: .*?([\d.]+)s\s*$/.exec(line);
+      if (!part) return false;
+      lengths.push(Number(part[1]));
+      device ??= "CPU";
+      return true;
+    },
+    progress: () => ({ device, steps: parts.length, done: lengths.length, now: parts[lengths.length] ?? null }),
+    marks() {
+      let at = 0;
+      return lengths.map((length, index) => {
+        if (opens.has(index)) at += PAUSE;
+        const start = at;
+        at += length;
+        return start;
+      });
+    },
+  };
 }
 
 /** Windowed-sinc resampling, low-passed below the lower of the two Nyquist frequencies. */
