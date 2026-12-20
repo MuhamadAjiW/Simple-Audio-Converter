@@ -31,12 +31,12 @@
     <main>
       <section class="view" data-view="speak" hidden>
         <header class="head"><h1>Speak</h1><span class="device" hidden></span></header>
-        <form class="card job" data-job="speak">
-          <div class="editor">
+        <form class="job" data-job="speak">
+          <div class="card editor">
             <textarea name="text" rows="4" placeholder="Type or paste text"></textarea>
             <div class="counts" hidden><span class="chars"></span><span class="parts"></span></div>
           </div>
-          <div class="slot" data-name="voice" data-label="Voice sample"></div>
+          <div class="card slot" data-name="voice" data-label="Voice sample"></div>
           <div class="actions"><span class="hint"></span><button class="run" type="submit">Speak</button></div>
         </form>
         <div class="side">
@@ -47,9 +47,9 @@
 
       <section class="view" data-view="convert" hidden>
         <header class="head"><h1>Convert</h1><span class="device" hidden></span></header>
-        <form class="card job" data-job="convert">
-          <div class="slot" data-name="source" data-label="Recording"></div>
-          <div class="slot" data-name="voice" data-label="Voice sample"></div>
+        <form class="job" data-job="convert">
+          <div class="card slot" data-name="source" data-label="Recording"></div>
+          <div class="card slot" data-name="voice" data-label="Voice sample"></div>
           <div class="actions"><span class="hint"></span><button class="run" type="submit">Convert</button></div>
         </form>
         <div class="side">
