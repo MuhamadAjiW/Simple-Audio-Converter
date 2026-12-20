@@ -990,6 +990,34 @@ a.icon-button {
     opacity: 1;
     transition-delay: var(--duration-fast);
   }
+  /* With the settings open there is room for one column, so the results go under the form and the text box gives up height. */
+  :root:has(.sheet:not([hidden])) main {
+    display: flex;
+    height: auto;
+    min-height: 100%;
+    flex-direction: column;
+    padding-top: 16px;
+    padding-bottom: 16px;
+  }
+  /* The column spans the sheet's height, so the results end where the sheet ends. */
+  :root:has(.sheet:not([hidden])) .view:is(:has(> .side > .outcome:not(:empty)), :has(> .side > .earlier:not([hidden]))) {
+    display: flex;
+    width: 100%;
+    max-width: 960px;
+    height: auto;
+    min-height: calc(100dvh / var(--zoom) - 32px);
+    flex-direction: column;
+  }
+  :root:has(.sheet:not([hidden])) .view > .side {
+    flex: 1 0 auto;
+  }
+  :root:has(.sheet:not([hidden])) .view:has(> .side > .outcome:not(:empty)) .editor textarea {
+    min-height: 52px;
+    max-height: max(52px, calc(100dvh / var(--zoom) - 820px));
+  }
+  :root:has(.sheet:not([hidden])) .view > .side .earlier {
+    max-height: 168px;
+  }
   .view > .head {
     grid-column: 1 / -1;
   }
