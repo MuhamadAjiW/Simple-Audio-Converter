@@ -4,8 +4,8 @@ import { parseArgs } from "node:util";
 import * as ResEdit from "resedit";
 
 const targets = {
-  "windows-x64": { bun: "bun-windows-x64", exe: "WinVoice.exe", ort: ["win32", "x64"] },
-  "darwin-arm64": { bun: "bun-darwin-arm64", exe: "WinVoice", ort: ["darwin", "arm64"] },
+  "windows-x64": { bun: "bun-windows-x64", exe: "Simple Audio Converter.exe", ort: ["win32", "x64"] },
+  "darwin-arm64": { bun: "bun-darwin-arm64", exe: "Simple Audio Converter", ort: ["darwin", "arm64"] },
 } as const;
 
 const repo = join(import.meta.dir, "..");
