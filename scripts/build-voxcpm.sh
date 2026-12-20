@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds voxcpm2-cli from llama.cpp-omni into vendor/voxcpm/<target>/.
-# Usage: scripts/build-voxcpm.sh [darwin-arm64] [windows-x64]   (both by default)
+# Usage: scripts/build-voxcpm.sh [darwin-arm64] [windows-x64] [linux-x64]   (all by default)
 set -euo pipefail
 
 commit=d999174973c6e35054779af91d7641c23f7dcfab
@@ -9,7 +9,7 @@ work=$root/build/voxcpm
 src=$work/llama.cpp-omni
 patches=("$root"/patches/voxcpm/*.patch)
 targets=("$@")
-[ ${#targets[@]} -gt 0 ] || targets=(darwin-arm64 windows-x64)
+[ ${#targets[@]} -gt 0 ] || targets=(darwin-arm64 windows-x64 linux-x64)
 
 common=(
   -G Ninja
@@ -28,7 +28,7 @@ fetch() {
   stamp=$(printf '%s\n' "$commit" | cat - "${patches[@]}" | shasum -a 256 | cut -d' ' -f1)
   if [ "$(cat "$src/.stamp" 2>/dev/null)" = "$stamp" ]; then return; fi
   # A new source tree keeps its archive mtimes, so old objects would look current.
-  rm -rf "$src" "$work"/llama.cpp-omni-* "$work"/darwin-arm64 "$work"/windows-x64
+  rm -rf "$src" "$work"/llama.cpp-omni-* "$work"/darwin-arm64 "$work"/windows-x64 "$work"/linux-x64
   mkdir -p "$work"
   curl -fsSL "https://github.com/tc-mb/llama.cpp-omni/archive/$commit.tar.gz" | tar -xz -C "$work"
   mv "$work/llama.cpp-omni-$commit" "$src"
@@ -42,6 +42,7 @@ install_to() {
   mkdir -p "$out"
   cp "$bin"/voxcpm2-cli* "$out"/
   if compgen -G "$bin/*.dll" > /dev/null; then cp "$bin"/*.dll "$out"/; fi
+  if compgen -G "$bin/*.so" > /dev/null; then cp "$bin"/*.so "$out"/; fi
   echo "built $out"
 }
 
@@ -49,6 +50,7 @@ build_darwin() {
   local dir=$work/darwin-arm64
   cmake -S "$src" -B "$dir" "${common[@]}" \
     -DCMAKE_OSX_ARCHITECTURES=arm64 \
+    -DCMAKE_OSX_DEPLOYMENT_TARGET=14.0 \
     -DBUILD_SHARED_LIBS=OFF \
     -DGGML_METAL=ON \
     -DGGML_METAL_EMBED_LIBRARY=ON
@@ -98,6 +100,30 @@ build_windows() {
   install_to windows-x64 "$dir/bin"
 }
 
+# Debian 12's glibc 2.36 sets the oldest Linux it runs on; the Vulkan backend loads only where libvulkan exists.
+build_linux() {
+  local dir=build/voxcpm/linux-x64 headers=build/voxcpm/Vulkan-Headers-1.4.363
+  # Debian's Vulkan headers predate VK_EXT_layer_settings, which ggml-vulkan uses; the loader stays Debian's.
+  [ -d "$root/$headers" ] || curl -fsSL https://github.com/KhronosGroup/Vulkan-Headers/archive/refs/tags/v1.4.363.tar.gz | tar -xz -C "$root/build/voxcpm"
+  docker run --rm --platform linux/amd64 -v "$root:/repo" -w /repo debian:12 bash -euc "
+    apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq cmake ninja-build g++ libvulkan-dev glslc spirv-headers > /dev/null
+    cmake -S build/voxcpm/llama.cpp-omni -B $dir ${common[*]} \\
+      -DBUILD_SHARED_LIBS=ON \\
+      -DGGML_BACKEND_DL=ON \\
+      -DGGML_CPU=ON \\
+      -DGGML_AVX=ON -DGGML_AVX2=ON -DGGML_FMA=ON -DGGML_F16C=ON \\
+      -DGGML_VULKAN=ON \\
+      -DVulkan_INCLUDE_DIR=/repo/$headers/include \\
+      -DCMAKE_BUILD_WITH_INSTALL_RPATH=ON \\
+      '-DCMAKE_INSTALL_RPATH=\$ORIGIN' \\
+      '-DCMAKE_EXE_LINKER_FLAGS=-static-libstdc++ -static-libgcc -s' \\
+      '-DCMAKE_SHARED_LINKER_FLAGS=-static-libstdc++ -static-libgcc -s' \\
+      '-DCMAKE_MODULE_LINKER_FLAGS=-static-libstdc++ -static-libgcc -s'
+    cmake --build $dir --target voxcpm2-cli ggml-cpu ggml-vulkan
+  "
+  install_to linux-x64 "$root/$dir/bin"
+}
+
 for formula in cmake ninja mingw-w64 shaderc vulkan-headers spirv-headers; do
   brew list --versions "$formula" > /dev/null || brew install "$formula"
 done
@@ -106,6 +132,7 @@ for target in "${targets[@]}"; do
   case $target in
     darwin-arm64) build_darwin ;;
     windows-x64) build_windows ;;
+    linux-x64) build_linux ;;
     *) echo "unknown target $target" >&2; exit 1 ;;
   esac
 done

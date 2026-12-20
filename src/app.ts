@@ -47,7 +47,7 @@ console.log(`Win Voice is running at ${url}`);
 
 if (process.argv.includes("--browser") || !(await showWindow(url))) {
   void next("exit").then(() => process.exit(0));
-  openExternal(url);
+  if (!openExternal(url)) console.log(`Open ${url} in a browser.`);
   console.log("Close this window to quit.");
 } else {
   const stopped = next("stopped");

@@ -27,7 +27,8 @@ function localDir(): string {
 
 /** The files the executable carries for the runtime folder, by their place in it, such as `ort/onnxruntime.dll`. */
 export const embedded = (Bun.embeddedFiles as (Blob & { name: string })[])
-  .map((file) => ({ file, path: file.name.split("/").slice(-2).join("/") }))
+  // Bun names a file that has no extension with a trailing dot, as `voxcpm2-cli.`.
+  .map((file) => ({ file, path: file.name.split("/").slice(-2).join("/").replace(/\.$/, "") }))
   .filter(({ path }) => /^(bin|ort)\//.test(path));
 
 // Named by what it holds, so a newer executable unpacks beside an older one's files.
