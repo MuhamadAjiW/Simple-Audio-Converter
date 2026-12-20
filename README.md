@@ -43,13 +43,13 @@ Drop in a recording or a video and get three tracks back: the original audio, th
 
 - **Private.** Everything runs on your PC. Your text and your recordings never leave it.
 - **Offline.** After the first start, the app needs no internet connection.
-- **One file.** Download `WinVoice.exe` and open it. There is nothing to install.
+- **One file.** Download `Simple Audio Converter.exe` and open it. There is nothing to install.
 - **Your GPU, if you have one.** It uses an NVIDIA, AMD or Intel graphics card when it can, and the processor when it cannot.
 - **Free and open source,** under the Apache License 2.0.
 
 ## Get started
 
-1. Download `WinVoice.exe` from the [latest release](https://github.com/MuhamadAjiW/Simple-Audio-Converter/releases/latest).
+1. Download `Simple Audio Converter.exe` from the [latest release](https://github.com/MuhamadAjiW/Simple-Audio-Converter/releases/latest).
 2. Open it. The file is not code-signed, so Windows may show "Windows protected your PC". Choose **More info**, then **Run anyway**.
 3. If your PC lacks the Microsoft Visual C++ Runtime, the app offers to download Microsoft's installer. Accept, and approve the installer.
 4. Read and accept the license.
@@ -70,11 +70,11 @@ Then pick a page from the bar on the left and go. The **?** button at the bottom
 
 | What | Where |
 |---|---|
-| The app | Wherever you saved `WinVoice.exe` |
+| The app | Wherever you saved `Simple Audio Converter.exe` |
 | Voice models and the app's libraries | `%LOCALAPPDATA%\Win Voice\` |
 | Your settings | `%APPDATA%\Win Voice\` |
 
-To remove the app, delete `WinVoice.exe` and both `Win Voice` folders.
+To remove the app, delete `Simple Audio Converter.exe` and both `Win Voice` folders.
 
 ## The models
 
@@ -104,10 +104,10 @@ Inworld publishes the Voice Isolator only as PyTorch weights, so its ONNX file i
 ### Ship
 
 ```sh
-bun run bundle   # dist/windows-x64/WinVoice.exe
+bun run bundle   # dist/windows-x64/Simple Audio Converter.exe
 ```
 
-The bundle is one file, `WinVoice.exe`, about 260 MB. It carries VoxCPM2's command and ONNX Runtime inside it, and no models. Attach it to the GitHub release as it is. The bundle writes `assets/icon.ico` into the executable; `bun run icon` draws it again from `assets/icon.svg`.
+The bundle is one file, `Simple Audio Converter.exe`, about 260 MB. It carries VoxCPM2's command and ONNX Runtime inside it, and no models. Attach it to the GitHub release as it is. The bundle writes `assets/icon.ico` into the executable; `bun run icon` draws it again from `assets/icon.svg`.
 
 On first start:
 
