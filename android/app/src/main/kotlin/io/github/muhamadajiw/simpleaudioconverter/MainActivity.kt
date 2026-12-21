@@ -4,10 +4,15 @@ import android.Manifest
 import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Color
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.view.View
 import android.view.WindowInsets
+import android.view.WindowInsetsController
 import android.view.WindowManager
+import android.webkit.JavascriptInterface
 import android.webkit.PermissionRequest
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
@@ -29,13 +34,17 @@ class MainActivity : Activity() {
         view.settings.javaScriptEnabled = true
         view.settings.domStorageEnabled = true
         view.settings.mediaPlaybackRequiresUserGesture = false
+        view.addJavascriptInterface(Bars(), "systemBars")
         view.setOnApplyWindowInsetsListener { target, insets ->
             val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout() or WindowInsets.Type.ime())
             target.setPadding(bars.left, bars.top, bars.right, bars.bottom)
             WindowInsets.CONSUMED
         }
         view.webViewClient = object : WebViewClient() {
-            override fun onPageFinished(page: WebView, url: String) = page.evaluateJavascript(SAVE_DOWNLOADS, null)
+            override fun onPageFinished(page: WebView, url: String) {
+                page.evaluateJavascript(SAVE_DOWNLOADS, null)
+                page.evaluateJavascript(PAINT_BARS, null)
+            }
         }
         view.webChromeClient = object : WebChromeClient() {
             override fun onPermissionRequest(request: PermissionRequest) = runOnUiThread {
@@ -62,6 +71,34 @@ class MainActivity : Activity() {
         }
         setContentView(view)
         view.loadUrl(server(this).url)
+    }
+
+    /** Paints the status and navigation bars the page's background, with icons that show on it. */
+    private inner class Bars {
+        @JavascriptInterface
+        fun paint(css: String) {
+            val rgb = Regex("\\d+").findAll(css).take(3).map { it.value.toInt() }.toList()
+            if (rgb.size == 3) runOnUiThread { paint(Color.rgb(rgb[0], rgb[1], rgb[2])) }
+        }
+
+        // The older calls run only on the versions that still use them.
+        @Suppress("DEPRECATION")
+        private fun paint(color: Int) {
+            val light = Color.luminance(color) > 0.5f
+            // From Android 15 the bars are clear, and the WebView's own background shows through them.
+            view.setBackgroundColor(color)
+            if (Build.VERSION.SDK_INT < 35) {
+                window.statusBarColor = color
+                window.navigationBarColor = color
+            }
+            if (Build.VERSION.SDK_INT >= 30) {
+                val icons = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+                window.insetsController?.setSystemBarsAppearance(if (light) icons else 0, icons)
+            } else {
+                val icons = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+                window.decorView.systemUiVisibility = if (light) icons else 0
+            }
+        }
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
@@ -109,6 +146,19 @@ class MainActivity : Activity() {
                 it.start()
                 running = it
             }
+
+        /** Reports the page's background whenever its theme changes, and again once the colour has faded in. */
+        private const val PAINT_BARS = """
+            if (!window.paintsBars) {
+              window.paintsBars = true;
+              const paint = () => systemBars.paint(getComputedStyle(document.body).backgroundColor);
+              new MutationObserver(paint).observe(document.documentElement, { attributes: true, attributeFilter: ["class", "data-theme"] });
+              document.body.addEventListener("transitionend", (event) => {
+                if (event.target === document.body && event.propertyName === "background-color") paint();
+              });
+              paint();
+            }
+        """
 
         /** A WebView cannot save a blob: link, so the page's downloads go to the server, which saves them. */
         private const val SAVE_DOWNLOADS = """
