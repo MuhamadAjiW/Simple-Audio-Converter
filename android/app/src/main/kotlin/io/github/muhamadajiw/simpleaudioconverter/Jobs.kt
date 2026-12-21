@@ -146,36 +146,28 @@ class Jobs(private val models: File, private val programs: File, private val scr
             File(models, "voxcpm2/base.gguf").path,
             File(models, "voxcpm2/acoustic.gguf").path,
         )
-        val launches = when (settings.device) {
-            "cpu" -> listOf(argv + "--cpu")
-            "gpu" -> listOf(argv + "--no-cpu-retry")
-            // The command retries a failed GPU run itself; this covers a driver that kills the process.
-            else -> listOf(argv, argv + "--cpu")
-        }
+        // OpenCL lacks ops VoxCPM2's own parts use, so only the language model's layers go on the GPU.
+        val flags = if (settings.device == "gpu") listOf("--cpu", "--n-gpu-layers", "99") else listOf("--cpu")
         val watch = SpeakWatch(paragraphs, settings.pause, progress)
-        var failure = ""
-        for (launch in launches) {
-            if (cancelled.get()) return Outcome.Cancelled
-            val builder = ProcessBuilder(launch).directory(tmp).redirectErrorStream(true)
-            // The phone's own libOpenCL.so lives in /vendor/lib64.
-            builder.environment()["LD_LIBRARY_PATH"] = "${programs.path}:/vendor/lib64"
-            val process = builder.start()
-            started(process)
-            if (cancelled.get()) process.destroy()
-            val tail = ArrayDeque<String>()
-            process.inputStream.bufferedReader().useLines { lines ->
-                for (line in lines) {
-                    if (line.isBlank() || watch.read(line)) continue
-                    tail.addLast(line)
-                    if (tail.size > 12) tail.removeFirst()
-                }
+        if (cancelled.get()) return Outcome.Cancelled
+        val builder = ProcessBuilder(argv + flags).directory(tmp).redirectErrorStream(true)
+        // The phone's own libOpenCL.so lives in /vendor/lib64.
+        builder.environment()["LD_LIBRARY_PATH"] = "${programs.path}:/vendor/lib64"
+        val process = builder.start()
+        started(process)
+        if (cancelled.get()) process.destroy()
+        val tail = ArrayDeque<String>()
+        process.inputStream.bufferedReader().useLines { lines ->
+            for (line in lines) {
+                if (line.isBlank() || watch.read(line)) continue
+                tail.addLast(line)
+                if (tail.size > 12) tail.removeFirst()
             }
-            val code = process.waitFor()
-            if (cancelled.get()) return Outcome.Cancelled
-            if (code == 0) return Outcome.Done(out.readBytes(), progress.device, watch.marks())
-            failure = tail.joinToString("\n").ifBlank { "Stopped with exit code $code" }
         }
-        return Outcome.Failed(failure)
+        val code = process.waitFor()
+        if (cancelled.get()) return Outcome.Cancelled
+        if (code == 0) return Outcome.Done(out.readBytes(), progress.device, watch.marks())
+        return Outcome.Failed(tail.joinToString("\n").ifBlank { "Stopped with exit code $code" })
     }
 
     // JavaScript's String(2) is "2", not "2.0".
@@ -216,7 +208,7 @@ private class SpeakWatch(private val paragraphs: List<List<String>>, private val
             progress.now = parts.firstOrNull()
             return false
         }
-        val gpu = Regex("using device (\\S+) \\((.+?)\\)").find(line)
+        val gpu = Regex("using device (\\S+) \\((.+?)\\)(?= \\(| -|$)").find(line)
         if (gpu != null) {
             val id = gpu.groupValues[1].replace(Regex("\\d+$"), "")
             progress.device = "${gpu.groupValues[2]} · ${apis[id] ?: id}"

@@ -44,7 +44,7 @@ Drop in a recording or a video and get three tracks back: the original audio, th
 - **Private.** Everything runs on your computer or phone. Your text and your recordings never leave it.
 - **Offline.** After the first start, the app needs no internet connection. It contacts GitHub only when you choose **Check for updates**.
 - **Nothing to install.** Download one file and open it. On Android, the file is the app to install.
-- **Your GPU, if you have one.** On Windows, every page uses an NVIDIA, AMD or Intel graphics card when it can. On macOS, Speak uses the Apple GPU, on Linux, any Vulkan graphics card, and on Android, a Qualcomm Adreno GPU through OpenCL. Everything else runs on the processor.
+- **Your GPU, if you have one.** On Windows, every page uses an NVIDIA, AMD or Intel graphics card when it can. On macOS, Speak uses the Apple GPU, on Linux, any Vulkan graphics card, and on Android, when you choose **GPU**, a Qualcomm Adreno GPU runs Speak's language model through OpenCL. Everything else runs on the processor.
 - **Free and open source,** under the Apache License 2.0.
 
 ## Use it responsibly
@@ -140,7 +140,7 @@ Every model and library the app uses is listed with its license in [`NOTICE`](NO
 
 The app is TypeScript on [Bun](https://bun.com). The window is the system's web view: WebView2 on Windows, WebKit on macOS and WebKitGTK on Linux. Speak runs VoxCPM2 through `voxcpm2-cli` from llama.cpp-omni, on Vulkan, Metal, OpenCL or the processor. Convert and Clean run on ONNX Runtime, on DirectML on Windows and on the processor elsewhere.
 
-The Android app in `android/` shows the same page in a WebView, and answers the page's requests from a server inside the app. Its Convert and Clean are a Kotlin port of `src/jobs/convert/` and `src/jobs/clean/`, and its Speak runs `voxcpm2-cli` built with the Android NDK. Its OpenCL backend uses the phone's own `libOpenCL.so`, and a run it cannot finish starts again on the processor.
+The Android app in `android/` shows the same page in a WebView, and answers the page's requests from a server inside the app. Its Convert and Clean are a Kotlin port of `src/jobs/convert/` and `src/jobs/clean/`, and its Speak runs `voxcpm2-cli` built with the Android NDK. Its OpenCL backend uses the phone's own `libOpenCL.so`. It runs only the language model's layers, because OpenCL lacks operations VoxCPM2's other parts use, so Speak uses it only when **Run on** is **GPU**.
 
 ### Develop
 

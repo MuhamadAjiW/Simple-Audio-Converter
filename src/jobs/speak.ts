@@ -80,7 +80,7 @@ function speakWatch(paragraphs: string[][], pause: number): Watch {
         device = backend[1] === "CPU" ? "CPU" : null;
         return false;
       }
-      const gpu = /using device (\S+) \((.+?)\)/.exec(line);
+      const gpu = /using device (\S+) \((.+?)\)(?= \(| -|$)/.exec(line);
       if (gpu) {
         const id = gpu[1]!.replace(/\d+$/, "");
         device = `${gpu[2]} · ${apis[id] ?? id}`;
