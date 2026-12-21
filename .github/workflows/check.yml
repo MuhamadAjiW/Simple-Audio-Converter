@@ -23,6 +23,7 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+          cache: gradle
       - run: bun install --frozen-lockfile
       - run: bun run check
       - name: Check commit messages
