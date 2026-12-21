@@ -7,6 +7,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageInstaller
 import android.os.Build
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.io.IOException
@@ -27,7 +28,7 @@ class Updater(private val context: Context) {
     }
 
     /** A newer release's APK, pinned by GitHub's hash of it. */
-    private class Release(val version: String, val notes: String, val url: String, val size: Long, val sha256: String)
+    private class Release(val version: String, val url: String, val size: Long, val sha256: String)
 
     /** A reason the app gives as it is, unlike a failed connection. */
     private class Refusal(message: String) : Exception(message)
@@ -36,6 +37,8 @@ class Updater(private val context: Context) {
     private val dir = File(context.cacheDir, "update")
     @Volatile private var state: State = State.Idle
     @Volatile private var release: Release? = null
+    /** Releases newer than this app, newest first, with their notes as written on GitHub. */
+    @Volatile private var changes = JSONArray()
     @Volatile private var stopped = false
 
     private val action = "${context.packageName}.INSTALLED"
@@ -68,9 +71,6 @@ class Updater(private val context: Context) {
         }
     }
 
-    /** The release page of the update on offer, which the help popup opens. */
-    fun notes(): String? = release?.notes
-
     /** Where an update stands, as the page reads it. */
     fun state(): String {
         val json = JSONObject()
@@ -83,38 +83,46 @@ class Updater(private val context: Context) {
             is State.Ready -> json.put("phase", "ready").put("version", now.version)
             is State.Failed -> json.put("phase", "failed").put("message", now.message)
         }
-        return JSONObject().put("current", current).put("install", "android").put("state", json).toString()
+        return JSONObject().put("current", current).put("install", "android").put("state", json).put("changes", changes).toString()
     }
 
     private fun fileOf(release: Release) = File(dir, "${release.version}.apk")
 
-    /** Asks GitHub for the latest release, and offers it when it is newer than this app. */
+    /** Asks GitHub for its releases, and offers the newest when it is newer than this app. */
     fun check(): String {
         if (state is State.Downloading) return state()
         state = State.Checking
         state = try {
-            val connection = (URL(LATEST).openConnection() as HttpURLConnection).apply {
+            val connection = (URL(RELEASES).openConnection() as HttpURLConnection).apply {
                 connectTimeout = 15_000
                 readTimeout = 15_000
                 setRequestProperty("Accept", "application/vnd.github+json")
                 setRequestProperty("User-Agent", "simple-audio-converter")
             }
-            val body = try {
+            val all = try {
                 if (connection.responseCode != 200) throw Refusal("GitHub answered ${connection.responseCode}. Try again later.")
-                JSONObject(connection.inputStream.use { it.readBytes().decodeToString() })
+                JSONArray(connection.inputStream.use { it.readBytes().decodeToString() })
             } finally {
                 connection.disconnect()
             }
-            val tag = Regex("^v?(\\d+\\.\\d+\\.\\d+)$").find(body.getString("tag_name"))?.groupValues?.get(1)
-            if (tag == null || !newer(tag, current)) {
+            val later = (0 until all.length()).map { all.getJSONObject(it) }
+                .mapNotNull { each -> Regex("^v?(\\d+\\.\\d+\\.\\d+)$").find(each.getString("tag_name"))?.groupValues?.get(1)?.let { it to each } }
+                .filter { (version, each) -> !each.optBoolean("prerelease") && newer(version, current) }
+                .sortedWith { a, b -> if (newer(a.first, b.first)) -1 else 1 }
+            val newest = later.firstOrNull()
+            if (newest == null) {
                 State.Latest
             } else {
+                val (tag, body) = newest
                 val assets = body.getJSONArray("assets")
                 val asset = (0 until assets.length()).map { assets.getJSONObject(it) }.find { it.getString("name").endsWith("-android-arm64.apk") }
                 val sha256 = Regex("^sha256:([0-9a-f]{64})$").find(asset?.optString("digest") ?: "")?.groupValues?.get(1)
                 if (asset == null || sha256 == null) throw Refusal("Version $tag has no file for this phone yet.")
-                val next = Release(tag, body.getString("html_url"), asset.getString("browser_download_url"), asset.getLong("size"), sha256)
+                val next = Release(tag, asset.getString("browser_download_url"), asset.getLong("size"), sha256)
                 release = next
+                changes = JSONArray(later.map { (version, each) ->
+                    JSONObject().put("version", version).put("date", each.optString("published_at")).put("notes", if (each.isNull("body")) "" else each.getString("body"))
+                })
                 if (fileOf(next).exists()) State.Ready(tag) else State.Available(tag, next.size)
             }
         } catch (error: Refusal) {
@@ -177,7 +185,7 @@ class Updater(private val context: Context) {
     }
 
     companion object {
-        private const val LATEST = "https://api.github.com/repos/MuhamadAjiW/Simple-Audio-Converter/releases/latest"
+        private const val RELEASES = "https://api.github.com/repos/MuhamadAjiW/Simple-Audio-Converter/releases?per_page=100"
 
         /** Whether version `a` comes after `b`, both as `1.2.3`. */
         fun newer(a: String, b: String): Boolean {
