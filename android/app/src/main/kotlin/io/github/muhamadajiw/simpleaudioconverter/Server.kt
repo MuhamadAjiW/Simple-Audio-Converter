@@ -46,7 +46,16 @@ class Server(private val context: Context, private val events: Events) {
 
     private fun accepted() = termsFile.exists() && termsFile.readText().trim() == digest
 
+    /** Whether a request came from this app's own page: sent to this address, and from no other site. */
+    private fun trusted(request: Request): Boolean {
+        val hosts = listOf("127.0.0.1:${http.port}", "localhost:${http.port}")
+        val origin = request.headers["origin"]
+        return request.headers["host"] in hosts && (origin == null || hosts.any { origin == "http://$it" })
+    }
+
     private fun handle(request: Request): Response {
+        // A page on another site, or a name pointed at this address, can't drive the app.
+        if (request.path.startsWith("/api/") && !trusted(request)) return Response.text(403, "Only the app's own page can use this")
         val route = "${request.method} ${request.path}"
         return when {
             route == "POST /api/speak" -> job(request) { speak(it) }
