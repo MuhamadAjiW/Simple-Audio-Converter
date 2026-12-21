@@ -1,3 +1,4 @@
+import { existsSync, renameSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 
@@ -9,21 +10,50 @@ export const root = compiled ? dirname(process.execPath) : join(import.meta.dir,
 
 const host = `${process.platform === "win32" ? "windows" : process.platform}-${process.arch}`;
 
-/** Where this person's choices live, which WIN_VOICE_DATA replaces for a test. */
-export function dataDir(): string {
-  if (process.env.WIN_VOICE_DATA) return process.env.WIN_VOICE_DATA;
-  if (process.platform === "win32") return join(process.env.APPDATA ?? join(homedir(), "AppData", "Roaming"), "Win Voice");
-  if (process.platform === "darwin") return join(homedir(), "Library", "Application Support", "Win Voice");
-  return join(process.env.XDG_CONFIG_HOME ?? join(homedir(), ".config"), "win-voice");
+const [name, old] =
+  process.platform === "win32" || process.platform === "darwin"
+    ? ["Simple Audio Converter", "Win Voice"]
+    : ["simple-audio-converter", "win-voice"];
+
+/** `parent/name`, moved there once from the folder of the app's old name, which stays in use while that move fails. */
+function folder(parent: string): string {
+  const path = join(parent, name);
+  const before = join(parent, old);
+  if (existsSync(path) || !existsSync(before)) return path;
+  try {
+    renameSync(before, path);
+    return path;
+  } catch {
+    return before;
+  }
 }
 
+const test = process.env.SIMPLE_AUDIO_CONVERTER_DATA;
+const support = join(homedir(), "Library", "Application Support");
+const settings =
+  test ??
+  folder(
+    process.platform === "win32"
+      ? (process.env.APPDATA ?? join(homedir(), "AppData", "Roaming"))
+      : process.platform === "darwin"
+        ? support
+        : (process.env.XDG_CONFIG_HOME ?? join(homedir(), ".config")),
+  );
+const local =
+  test ??
+  folder(
+    process.platform === "win32"
+      ? (process.env.LOCALAPPDATA ?? join(homedir(), "AppData", "Local"))
+      : process.platform === "darwin"
+        ? support
+        : (process.env.XDG_DATA_HOME ?? join(homedir(), ".local", "share")),
+  );
+
+/** Where this person's choices live, which SIMPLE_AUDIO_CONVERTER_DATA replaces for a test. */
+export const dataDir = () => settings;
+
 /** Where the compiled app keeps what it unpacks and downloads: local to this PC, never roaming with the profile. */
-function localDir(): string {
-  if (process.env.WIN_VOICE_DATA) return process.env.WIN_VOICE_DATA;
-  if (process.platform === "win32") return join(process.env.LOCALAPPDATA ?? join(homedir(), "AppData", "Local"), "Win Voice");
-  if (process.platform === "darwin") return join(homedir(), "Library", "Application Support", "Win Voice");
-  return join(process.env.XDG_DATA_HOME ?? join(homedir(), ".local", "share"), "win-voice");
-}
+const localDir = () => local;
 
 /** The files the executable carries for the runtime folder, by their place in it, such as `ort/onnxruntime.dll`. */
 export const embedded = (Bun.embeddedFiles as (Blob & { name: string })[])

@@ -1,7 +1,7 @@
-Win Voice
+Simple Audio Converter
 Licensed under the Apache License, Version 2.0. The full text is in LICENSE.
 
-Win Voice ships with the third-party software and models listed below, each
+Simple Audio Converter ships with the third-party software and models listed below, each
 under its own license.
 
 Models, under the Apache License, Version 2.0
@@ -24,8 +24,8 @@ Software
   https://github.com/JetBrains/kotlin, and LLVM's libc++, Apache License 2.0
   with LLVM Exceptions, https://github.com/llvm/llvm-project
 
-The Microsoft Visual C++ Redistributable is not part of Win Voice. On a PC that
-lacks it, Win Voice offers to download Microsoft's installer from Microsoft. It
+The Microsoft Visual C++ Redistributable is not part of Simple Audio Converter. On a PC that
+lacks it, Simple Audio Converter offers to download Microsoft's installer from Microsoft. It
 installs under Microsoft's own license terms.
 
 ------------------------------------------------------------------------

@@ -20,7 +20,7 @@ function ask(text: string, flags: number): number {
   const wide = (value: string) => ptr(Buffer.from(`${value}\0`, "utf16le"));
   const { symbols, close } = user32();
   try {
-    return symbols.MessageBoxW(null, wide(text), wide("Win Voice"), flags);
+    return symbols.MessageBoxW(null, wide(text), wide("Simple Audio Converter"), flags);
   } finally {
     close();
   }
@@ -47,7 +47,7 @@ function missing(): string[] {
 export async function ensureRuntime() {
   if (missing().length === 0) return;
   const answer = ask(
-    "Win Voice needs the Microsoft Visual C++ Runtime.\n\nDownload Microsoft's installer now? It shows Microsoft's license terms before it installs.",
+    "Simple Audio Converter needs the Microsoft Visual C++ Runtime.\n\nDownload Microsoft's installer now? It shows Microsoft's license terms before it installs.",
     OK_CANCEL | INFO_ICON,
   );
   if (answer !== OK) process.exit(1);
