@@ -5,7 +5,7 @@ description: Prove a change works in the real app on every platform it touches, 
 
 # Verify a change
 
-1. Run `bun run check`. It must pass.
+1. Run `bun run check` and `bun run test:flows`. Both must pass.
 2. Use the change the way a person would, on each surface it touches:
    - **The page or the desktop server:** `bun run dev --browser`, or the window with `bun run dev`. Set `SIMPLE_AUDIO_CONVERTER_DATA` to an empty scratch folder so your own settings and models stay untouched; link the repository's `models/` into it to skip the download.
    - **A bundle, an installer path or the updater:** build it with `bun run bundle --target <target>` and run the result from a scratch folder.

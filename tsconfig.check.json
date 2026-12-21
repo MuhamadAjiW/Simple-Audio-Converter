@@ -3,5 +3,5 @@
   "compilerOptions": {
     "paths": { "webview-bun": ["./types/webview-bun.d.ts"] }
   },
-  "include": ["src", "scripts", "types", ".claude/hooks", "commitlint.config.ts"]
+  "include": ["src", "scripts", "types", ".claude/hooks", "commitlint.config.ts", "test", "playwright.config.ts"]
 }

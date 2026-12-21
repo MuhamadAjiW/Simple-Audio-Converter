@@ -75,7 +75,8 @@ export const ortDir = compiled
   ? join(runtimeDir, "ort")
   : join(root, "node_modules", "onnxruntime-node", "bin", "napi-v6", process.platform, process.arch);
 
-export const modelsDir = compiled ? join(localDir(), "models") : join(root, "models");
+// A test keeps its models in its own data folder, away from the repository's.
+export const modelsDir = compiled || test ? join(localDir(), "models") : join(root, "models");
 
 /** Where a downloaded update waits until it is installed. */
 export const updateDir = join(localDir(), "update");

@@ -10,7 +10,7 @@
     "format": "biome check --write .",
     "typecheck": "tsc --noEmit -p tsconfig.check.json",
     "check": "bun run check:fast && bun run check:android",
-    "check:fast": "biome ci . && bun run typecheck && bun run check:deps && bun run check:harness",
+    "check:fast": "biome ci . && bun run typecheck && bun run check:deps && bun run check:harness && bun run check:flows",
     "check:deps": "bun scripts/check-deps.ts",
     "check:harness": "bun scripts/check-harness.ts",
     "check:android": "bun scripts/check-android.ts",
@@ -19,7 +19,9 @@
     "models": "bun scripts/fetch-models.ts",
     "voxcpm": "scripts/build-voxcpm.sh",
     "bundle": "bun scripts/bundle.ts",
-    "icon": "bun scripts/icon.ts"
+    "icon": "bun scripts/icon.ts",
+    "test:flows": "playwright test",
+    "check:flows": "bun scripts/check-flows.ts"
   },
   "dependencies": {
     "onnxruntime-common": "1.31.1",
@@ -30,6 +32,7 @@
     "@biomejs/biome": "2.6.11",
     "@commitlint/cli": "21.3.0",
     "@commitlint/config-conventional": "21.3.0",
+    "@playwright/test": "1.66.1",
     "@resvg/resvg-js": "2.6.2",
     "@types/bun": "1.4.5",
     "resedit": "2.0.3",
