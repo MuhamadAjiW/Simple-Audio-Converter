@@ -30,6 +30,7 @@ A rule holds what a check cannot see. It says what the reader is editing, then t
 | ----------------------------------------------------------- | ---------------------------------------------- |
 | [fix-bug](../.agents/skills/fix-bug/SKILL.md)               | Reproducing, tracing and fixing a defect       |
 | [verify-change](../.agents/skills/verify-change/SKILL.md)   | Proving a change in the running app            |
+| [write-flow](../.agents/skills/write-flow/SKILL.md)         | Writing or changing a flow test                |
 | [open-pr](../.agents/skills/open-pr/SKILL.md)               | Committing, pushing and opening a pull request |
 | [release](../.agents/skills/release/SKILL.md)               | Publishing a version to GitHub Releases        |
 | [capture-lesson](../.agents/skills/capture-lesson/SKILL.md) | Turning a mistake into a check or a rule       |
@@ -57,12 +58,13 @@ Both exit 0 on an error of their own, so a broken hook cannot stop work. A gate 
 | Command                 | Fails on                                                                                    |
 | ----------------------- | ------------------------------------------------------------------------------------------- |
 | `biome ci .`            | A lint finding or unformatted code in TypeScript, CSS, HTML, JSON or Markdown               |
-| `bun run typecheck`     | A type error in `src/`, `scripts/`, `types/` or `.claude/hooks/`                            |
+| `bun run typecheck`     | A type error in `src/`, `scripts/`, `types/`, `test/` or `.claude/hooks/`                   |
 | `bun run check:deps`    | A dependency without an exact version, or Bun not pinned in `packageManager`                |
 | `bun run check:harness` | A malformed skill, rule or agent, a broken `.claude/skills` link, or a broken Markdown link |
+| `bun run check:flows`   | A test outside `test/flows/`, or a flow that sleeps, skips or finds an element by test id   |
 | `bun run check:android` | A Kotlin compile error or warning                                                           |
 
-`bun run check` runs all of them. The pre-commit hook runs all but the Android compile, which it adds when Android files are staged. The commit-msg hook and CI run commitlint, and CI checks each PR title.
+`bun run check` runs all of them. The pre-commit hook runs all but the Android compile, which it adds when Android files are staged. The commit-msg hook and CI run commitlint, and CI checks each PR title. CI also runs the flow suite, `bun run test:flows`.
 
 ## Changing the harness
 

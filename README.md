@@ -150,6 +150,7 @@ bun run models   # downloads the pinned weights into models/, 6.5 GB
 bun run voxcpm   # builds voxcpm2-cli for macOS, Windows, Linux and Android into vendor/; Linux builds in Docker
 bun run dev      # opens the window; add --browser to use the browser instead
 bun run check    # lint, types, pinned dependencies, the agent harness and the Android compile
+bun run test:flows  # drives the page in Chrome, with GitHub and the model hosts faked
 ```
 
 `bun install` points Git at the hooks in `.githooks/`, which run the checks before each commit. [`AGENTS.md`](AGENTS.md) is the guide for working on the code.

@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { mkdir, open, rename, rm, stat } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import pinned from "./models.json";
@@ -7,7 +8,10 @@ import { modelsDir } from "./paths.ts";
 /** A model file the app needs, pinned to one upload by its address, hash and size. */
 export type Model = { path: string; url: string; sha256: string; size: number };
 
-export const models: Model[] = pinned;
+// The flows point the app at a fake model host through this file.
+const replaced = process.env.SIMPLE_AUDIO_CONVERTER_MODELS;
+
+export const models: Model[] = replaced ? JSON.parse(readFileSync(replaced, "utf8")) : pinned;
 
 /** A download whose hash did not match, so its part was deleted. */
 export class Damaged extends Error {}

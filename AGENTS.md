@@ -9,6 +9,7 @@
 | Change the Android app                              | [Android rule](.claude/rules/android.md)                   |
 | Investigate a bug                                   | [Fix a bug](.agents/skills/fix-bug/SKILL.md)               |
 | Verify a change                                     | [Verify a change](.agents/skills/verify-change/SKILL.md)   |
+| Write or change a flow                              | [Write a flow](.agents/skills/write-flow/SKILL.md)         |
 | Open or update a pull request                       | [Open a PR](.agents/skills/open-pr/SKILL.md)               |
 | Publish a release                                   | [Release](.agents/skills/release/SKILL.md)                 |
 | Record a correction or a review finding             | [Capture a lesson](.agents/skills/capture-lesson/SKILL.md) |
@@ -39,6 +40,8 @@ Simple Audio Converter reads text aloud in a chosen voice (Speak, VoxCPM2), says
 | `android/`                                 | The Android app; `core/` holds its Convert, Clean and audio code |
 | `scripts/`                                 | Bundles, the VoxCPM2 build, the model fetch and the checks       |
 | `types/`                                   | Declarations for imports TypeScript cannot type itself           |
+| `test/flows/`                              | The flow suite                                                   |
+| `test/support/`                            | The app and the fake internet hosts that the flows run           |
 
 ## Boundaries
 
@@ -56,4 +59,10 @@ Simple Audio Converter reads text aloud in a chosen voice (Speak, VoxCPM2), says
 - Pin every dependency to an exact version, with no range and no `latest`. Bun's version is pinned in `packageManager`.
 - A comment you add is one line and says why. Leave existing comments as they are.
 - Keep UI copy short, in English, with no secondary labels where the layout already explains.
-- There is no automated test suite yet. Verify a change by running the app, as [Verify a change](.agents/skills/verify-change/SKILL.md) describes, and say in the PR what was not verified.
+
+## Tests
+
+- A test is a flow: it drives the real page in Chrome against the real server, run from source on a scratch data folder. The only fakes are GitHub and the model hosts, behind their HTTP addresses.
+- Write no unit test, and no test that only checks code, such as a mocked internal.
+- `bun run test:flows` runs the suite. CI runs it after `bun run check`; the pre-commit hook does not.
+- A job needs the real models, so Speak, Convert and Clean themselves are verified by running the app, as [Verify a change](.agents/skills/verify-change/SKILL.md) describes. Say in the PR what was not verified.
