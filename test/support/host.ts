@@ -37,7 +37,8 @@ export async function startHost(): Promise<Host> {
       ...(from === null ? {} : { "content-range": `bytes ${from}-${whole.length - 1}/${whole.length}` }),
     });
     if (answer.cut === undefined) return void response.end(body);
-    response.write(body.subarray(0, answer.cut), () => request.socket.destroy());
+    // end() closes after the bytes are sent; destroy() can reset the connection and lose them on Linux.
+    response.write(body.subarray(0, answer.cut), () => request.socket.end());
   });
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   const { port } = server.address() as AddressInfo;
