@@ -2,19 +2,28 @@ import { spawn } from "node:child_process";
 import { access, constants, copyFile, mkdir, readdir, rename, rm } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { version } from "../../package.json";
-import { compiled, updateDir } from "../desktop/paths.ts";
+import { appPath, compiled, updateDir } from "../desktop/paths.ts";
 import type { Change, UpdateInfo, UpdateState } from "../shared/api.ts";
 import { download } from "./models.ts";
 
-const repo = "MuhamadAjiW/Simple-Audio-Converter";
-// The flows point the app at a fake GitHub through this variable.
-const releases = process.env.SIMPLE_AUDIO_CONVERTER_RELEASES ?? `https://api.github.com/repos/${repo}/releases?per_page=100`;
+export const repo = "MuhamadAjiW/Simple-Audio-Converter";
+// A run from source can point at a fake GitHub, for the flows; a built app always asks GitHub.
+const releases = (!compiled && process.env.SIMPLE_AUDIO_CONVERTER_RELEASES) || `https://api.github.com/repos/${repo}/releases?per_page=100`;
 const asset =
   ({ win32: "simple-audio-converter.exe", darwin: "simple-audio-converter-macos-arm64.zip" } as Record<string, string>)[process.platform] ??
   "simple-audio-converter-linux-x64.tar.gz";
 
 /** A newer release's file for this system, pinned by GitHub's hash of it. */
 type Release = { version: string; url: string; size: number; sha256: string };
+
+/** One release in GitHub's answer, with only the fields the app reads. */
+type GitHubRelease = {
+  tag_name: string;
+  prerelease: boolean;
+  published_at: string;
+  body: string | null;
+  assets: { name: string; size: number; digest?: string | null; browser_download_url: string }[];
+};
 
 /** A reason the app gives as it is, unlike a failed connection. */
 class Refusal extends Error {}
@@ -37,9 +46,25 @@ function newer(a: string, b: string): boolean {
 
 const fileOf = (release: Release) => join(updateDir, `${release.version}-${asset}`);
 
-/** What an update replaces: the app bundle on macOS, otherwise the executable. */
-function target(): string {
-  return /^(.*\.app)\/Contents\/MacOS\//.exec(process.execPath)?.[1] ?? process.execPath;
+/** The releases in GitHub's answer that have every field the app reads; an answer that is not a list is refused. */
+function parseReleases(json: unknown): GitHubRelease[] {
+  if (!Array.isArray(json)) throw new Refusal("GitHub sent an answer the app can't read. Try again later.");
+  const text = (value: unknown) => typeof value === "string";
+  return json.filter(
+    (each): each is GitHubRelease =>
+      text(each?.tag_name) &&
+      typeof each.prerelease === "boolean" &&
+      text(each.published_at) &&
+      (each.body === null || text(each.body)) &&
+      Array.isArray(each.assets) &&
+      each.assets.every(
+        (file: Record<string, unknown> | null) =>
+          text(file?.name) &&
+          typeof file?.size === "number" &&
+          text(file.browser_download_url) &&
+          (file.digest == null || text(file.digest)),
+      ),
+  );
 }
 
 /** Asks GitHub for its releases, and offers the newest when it is newer than this app. */
@@ -52,14 +77,7 @@ export async function check() {
       signal: AbortSignal.timeout(15_000),
     });
     if (!response.ok) throw new Refusal(`GitHub answered ${response.status}. Try again later.`);
-    const all = (await response.json()) as {
-      tag_name: string;
-      prerelease: boolean;
-      published_at: string;
-      body: string | null;
-      assets: { name: string; size: number; digest?: string; browser_download_url: string }[];
-    }[];
-    const later = all
+    const later = parseReleases(await response.json().catch(() => null))
       .map((each) => ({ ...each, version: /^v?(\d+\.\d+\.\d+)$/.exec(each.tag_name)?.[1] ?? "" }))
       .filter((each) => each.version && !each.prerelease && newer(each.version, version))
       .sort((a, b) => (newer(a.version, b.version) ? -1 : 1));
@@ -85,7 +103,7 @@ export async function check() {
 /** Why this copy of the app cannot replace itself, or null when it can. */
 async function refusal(): Promise<string | null> {
   if (!compiled) return "Updates install only in the built app.";
-  const path = target();
+  const path = appPath;
   if (path.includes("/AppTranslocation/")) {
     return "macOS runs this app from a temporary copy. Move it to Applications, open it from there, then try again.";
   }
@@ -162,7 +180,7 @@ function relaunch(path: string) {
 export async function install(): Promise<boolean> {
   if (state.phase !== "ready" || !release) return false;
   const refused = await refusal();
-  const path = target();
+  const path = appPath;
   const next = `${path}.new`;
   const old = `${path}.old`;
   try {
@@ -189,7 +207,7 @@ export async function install(): Promise<boolean> {
 
 /** Removes what an installed update left: the replaced app, and downloads no newer than this one. */
 async function tidy() {
-  const path = target();
+  const path = appPath;
   await rm(`${path}.old`, { recursive: true, force: true }).catch(() => {});
   await rm(`${path}.new`, { recursive: true, force: true }).catch(() => {});
   for (const name of await readdir(updateDir).catch(() => [])) {

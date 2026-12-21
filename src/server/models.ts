@@ -2,14 +2,14 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { mkdir, open, rename, rm, stat } from "node:fs/promises";
 import { dirname, join } from "node:path";
-import { modelsDir } from "../desktop/paths.ts";
+import { compiled, modelsDir } from "../desktop/paths.ts";
 import pinned from "./models.json";
 
 /** A model file the app needs, pinned to one upload by its address, hash and size. */
 export type Model = { path: string; url: string; sha256: string; size: number };
 
-// The flows point the app at a fake model host through this file.
-const replaced = process.env.SIMPLE_AUDIO_CONVERTER_MODELS;
+// A run from source can point at a fake model host, for the flows; a built app always uses the pinned models.
+const replaced = compiled ? undefined : process.env.SIMPLE_AUDIO_CONVERTER_MODELS;
 
 export const models: Model[] = replaced ? JSON.parse(readFileSync(replaced, "utf8")) : pinned;
 

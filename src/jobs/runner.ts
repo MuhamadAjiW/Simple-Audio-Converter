@@ -1,8 +1,7 @@
 import { mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Subprocess } from "bun";
-import { root } from "../desktop/paths.ts";
+import { root, tempDir } from "../desktop/paths.ts";
 import type { Progress } from "../shared/api.ts";
 import type { Settings } from "../shared/settings.ts";
 import { childTask } from "./child.ts";
@@ -33,7 +32,7 @@ export async function run(upload: Upload, signal: AbortSignal): Promise<Outcome>
   state = { phase: "starting" };
   let tmp: string | undefined;
   try {
-    tmp = await mkdtemp(join(tmpdir(), "simple-audio-converter-"));
+    tmp = await mkdtemp(join(tempDir, "simple-audio-converter-"));
     const out = join(tmp, "out.wav");
     const { launch: first, watch } = await prepare(upload, tmp, out);
     let failure = "";
