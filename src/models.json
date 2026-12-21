@@ -37,7 +37,7 @@
   },
   {
     "path": "clean/voice_isolator.onnx",
-    "url": "https://github.com/MuhamadAjiW/Simple-Audio-Converter/releases/download/models-1/voice_isolator.onnx",
+    "url": "https://github.com/MuhamadAjiW/Simple-Voice-Converter/releases/download/models-1/voice_isolator.onnx",
     "sha256": "c00289327ebaaaf276fcd8a75e85bcc13d9d85e96d9955055b438390daf7b95f",
     "size": 256846491
   }

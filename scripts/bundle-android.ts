@@ -33,7 +33,7 @@ const unsigned = join(android, "app", "build", "outputs", "apk", "release", "app
 const tools = readdirSync(join(sdk, "build-tools")).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
 const apksigner = join(sdk, "build-tools", tools.at(-1) ?? "", "apksigner");
 const out = join(repo, "dist", "android-arm64");
-const apk = join(out, "simple-audio-converter-android-arm64.apk");
+const apk = join(out, "simple-voice-converter-android-arm64.apk");
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 run([apksigner, "sign", "--ks", keystore, "--ks-pass", `file:${password}`, "--out", apk, unsigned], repo);

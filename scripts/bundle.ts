@@ -4,9 +4,9 @@ import { parseArgs } from "node:util";
 import * as ResEdit from "resedit";
 
 const targets = {
-  "windows-x64": { bun: "bun-windows-x64", exe: "simple-audio-converter.exe", ort: ["win32", "x64"] },
-  "darwin-arm64": { bun: "bun-darwin-arm64", exe: "simple-audio-converter", ort: ["darwin", "arm64"] },
-  "linux-x64": { bun: "bun-linux-x64", exe: "simple-audio-converter", ort: ["linux", "x64"] },
+  "windows-x64": { bun: "bun-windows-x64", exe: "simple-voice-converter.exe", ort: ["win32", "x64"] },
+  "darwin-arm64": { bun: "bun-darwin-arm64", exe: "simple-voice-converter", ort: ["darwin", "arm64"] },
+  "linux-x64": { bun: "bun-linux-x64", exe: "simple-voice-converter", ort: ["linux", "x64"] },
 } as const;
 
 const repo = join(import.meta.dir, "..");
@@ -64,15 +64,15 @@ if (name === "windows-x64") {
 }
 const release =
   name === "darwin-arm64"
-    ? zipApp(exe, join(out, "simple-audio-converter-macos-arm64.zip"))
+    ? zipApp(exe, join(out, "simple-voice-converter-macos-arm64.zip"))
     : name === "linux-x64"
-      ? tarball(exe, join(out, "simple-audio-converter-linux-x64.tar.gz"))
+      ? tarball(exe, join(out, "simple-voice-converter-linux-x64.tar.gz"))
       : exe;
 console.log(`Bundled ${release}, ${Math.round(statSync(release).size / 1e6)} MB`);
 
 /** Wraps the executable in an app with the icon, signs it ad hoc, and zips it as the release file. */
 function zipApp(exe: string, zip: string): string {
-  const app = join(out, "Simple Audio Converter.app");
+  const app = join(out, "Simple Voice Converter.app");
   const { version } = JSON.parse(readFileSync(join(repo, "package.json"), "utf8")) as { version: string };
   mkdirSync(join(app, "Contents", "MacOS"), { recursive: true });
   mkdirSync(join(app, "Contents", "Resources"));
@@ -87,8 +87,8 @@ function zipApp(exe: string, zip: string): string {
 
 function infoPlist(version: string): string {
   const keys: Record<string, string> = {
-    CFBundleName: "Simple Audio Converter",
-    CFBundleDisplayName: "Simple Audio Converter",
+    CFBundleName: "Simple Voice Converter",
+    CFBundleDisplayName: "Simple Voice Converter",
     CFBundleIdentifier: "io.github.muhamadajiw.simple-audio-converter",
     CFBundleExecutable: target.exe,
     CFBundleIconFile: "icon",

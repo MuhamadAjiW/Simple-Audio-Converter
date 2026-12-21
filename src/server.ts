@@ -48,7 +48,7 @@ async function loadSettings() {
 }
 
 /** The pages the help popup opens in the browser, and no others. */
-const repo = "https://github.com/MuhamadAjiW/Simple-Audio-Converter";
+const repo = "https://github.com/MuhamadAjiW/Simple-Voice-Converter";
 const links: Record<string, string> = { issue: `${repo}/issues/new`, repo };
 
 async function convert(form: FormData): Promise<Upload> {

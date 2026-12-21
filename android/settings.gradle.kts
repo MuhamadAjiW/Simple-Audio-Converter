@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "simple-audio-converter"
+rootProject.name = "simple-voice-converter"
 include(":app")

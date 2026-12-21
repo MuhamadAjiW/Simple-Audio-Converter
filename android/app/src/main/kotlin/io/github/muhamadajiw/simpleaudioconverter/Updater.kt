@@ -97,7 +97,7 @@ class Updater(private val context: Context) {
                 connectTimeout = 15_000
                 readTimeout = 15_000
                 setRequestProperty("Accept", "application/vnd.github+json")
-                setRequestProperty("User-Agent", "simple-audio-converter")
+                setRequestProperty("User-Agent", "simple-voice-converter")
             }
             val all = try {
                 if (connection.responseCode != 200) throw Refusal("GitHub answered ${connection.responseCode}. Try again later.")
@@ -185,7 +185,7 @@ class Updater(private val context: Context) {
     }
 
     companion object {
-        private const val RELEASES = "https://api.github.com/repos/MuhamadAjiW/Simple-Audio-Converter/releases?per_page=100"
+        private const val RELEASES = "https://api.github.com/repos/MuhamadAjiW/Simple-Voice-Converter/releases?per_page=100"
 
         /** Whether version `a` comes after `b`, both as `1.2.3`. */
         fun newer(a: String, b: String): Boolean {

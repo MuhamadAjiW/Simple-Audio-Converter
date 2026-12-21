@@ -140,7 +140,7 @@ class Server(private val context: Context, private val events: Events) {
 
     /** The pages the help popup opens in the browser, and no others. */
     private fun open(link: String): Response {
-        val repo = "https://github.com/MuhamadAjiW/Simple-Audio-Converter"
+        val repo = "https://github.com/MuhamadAjiW/Simple-Voice-Converter"
         val url = mapOf("issue" to "$repo/issues/new", "repo" to repo)[link]
             ?: return Response.text(404, "Unknown link")
         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))

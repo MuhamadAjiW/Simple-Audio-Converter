@@ -2,7 +2,7 @@
   <img src="assets/icon.png" width="96" alt="" />
 </p>
 
-<h1 align="center">Simple Audio Converter</h1>
+<h1 align="center">Simple Voice Converter</h1>
 
 <p align="center">
   Read text aloud in any voice, give a recording a new voice, and pull speech out of noise.<br />
@@ -10,9 +10,9 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/MuhamadAjiW/Simple-Audio-Converter/releases/latest"><b>Download</b></a>
+  <a href="https://github.com/MuhamadAjiW/Simple-Voice-Converter/releases/latest"><b>Download</b></a>
   ·
-  <a href="https://github.com/MuhamadAjiW/Simple-Audio-Converter/issues/new">Report a problem</a>
+  <a href="https://github.com/MuhamadAjiW/Simple-Voice-Converter/issues/new">Report a problem</a>
 </p>
 
 <p align="center">
@@ -49,33 +49,33 @@ Drop in a recording or a video and get three tracks back: the original audio, th
 
 ## Get started
 
-Download the file for your system from the [latest release](https://github.com/MuhamadAjiW/Simple-Audio-Converter/releases/latest):
+Download the file for your system from the [latest release](https://github.com/MuhamadAjiW/Simple-Voice-Converter/releases/latest):
 
 | System | File |
 |---|---|
-| Windows | `simple-audio-converter.exe` |
-| macOS | `simple-audio-converter-macos-arm64.zip` |
-| Linux | `simple-audio-converter-linux-x64.tar.gz` |
-| Android | `simple-audio-converter-android-arm64.apk` |
+| Windows | `simple-voice-converter.exe` |
+| macOS | `simple-voice-converter-macos-arm64.zip` |
+| Linux | `simple-voice-converter-linux-x64.tar.gz` |
+| Android | `simple-voice-converter-android-arm64.apk` |
 
 ### Windows
 
-1. Open `simple-audio-converter.exe`. The file is not code-signed, so Windows may show "Windows protected your PC". Choose **More info**, then **Run anyway**.
+1. Open `simple-voice-converter.exe`. The file is not code-signed, so Windows may show "Windows protected your PC". Choose **More info**, then **Run anyway**.
 2. If your PC lacks the Microsoft Visual C++ Runtime, the app offers to download Microsoft's installer. Accept, and approve the installer.
 
 ### macOS
 
-1. Open the zip, and move **Simple Audio Converter** to your Applications folder.
+1. Open the zip, and move **Simple Voice Converter** to your Applications folder.
 2. Open it. The app is not notarized by Apple, so macOS says it cannot verify it. Choose **Done**.
-3. Open **System Settings › Privacy & Security**, scroll to Security, and choose **Open Anyway** beside Simple Audio Converter. Confirm with your password. macOS asks this once.
+3. Open **System Settings › Privacy & Security**, scroll to Security, and choose **Open Anyway** beside Simple Voice Converter. Confirm with your password. macOS asks this once.
 
 ### Linux
 
 1. Unpack the archive and run the app:
 
    ```sh
-   tar -xzf simple-audio-converter-linux-x64.tar.gz
-   ./simple-audio-converter
+   tar -xzf simple-voice-converter-linux-x64.tar.gz
+   ./simple-voice-converter
    ```
 
 2. The app opens in its own window when GTK 4 and WebKitGTK 6.0 are installed, and in your browser when they are not. On Debian and Ubuntu, `sudo apt install libgtk-4-1 libwebkitgtk-6.0-4` adds them.
@@ -111,10 +111,10 @@ Then pick a page from the bar on the left, or at the bottom on a phone, and go. 
 
 | What | Windows | macOS | Linux |
 |---|---|---|---|
-| Voice models, the app's libraries and downloaded updates | `%LOCALAPPDATA%\Win Voice\` | `~/Library/Application Support/Win Voice/` | `~/.local/share/win-voice/` |
-| Your settings | `%APPDATA%\Win Voice\` | `~/Library/Application Support/Win Voice/` | `~/.config/win-voice/` |
+| Voice models, the app's libraries and downloaded updates | `%LOCALAPPDATA%\Simple Voice Converter\` | `~/Library/Application Support/Simple Voice Converter/` | `~/.local/share/simple-voice-converter/` |
+| Your settings | `%APPDATA%\Simple Voice Converter\` | `~/Library/Application Support/Simple Voice Converter/` | `~/.config/simple-voice-converter/` |
 
-To remove the app, delete it and these folders. On Android, the app keeps its models and settings in its own storage, and uninstalling it removes them. Results you download go to the Downloads folder.
+Earlier versions kept these files in `Win Voice` folders, or `win-voice` on Linux. On its first start the app moves them to the new names, so models and settings stay. To remove the app, delete it and these folders. On Android, the app keeps its models and settings in its own storage, and uninstalling it removes them. Results you download go to the Downloads folder.
 
 ## The models
 
@@ -146,16 +146,16 @@ Inworld publishes the Voice Isolator only as PyTorch weights, so its ONNX file i
 ### Ship
 
 ```sh
-bun run bundle                         # dist/windows-x64/simple-audio-converter.exe
-bun run bundle --target darwin-arm64   # dist/darwin-arm64/simple-audio-converter-macos-arm64.zip
-bun run bundle --target linux-x64      # dist/linux-x64/simple-audio-converter-linux-x64.tar.gz
-bun run bundle --target android-arm64  # dist/android-arm64/simple-audio-converter-android-arm64.apk
+bun run bundle                         # dist/windows-x64/simple-voice-converter.exe
+bun run bundle --target darwin-arm64   # dist/darwin-arm64/simple-voice-converter-macos-arm64.zip
+bun run bundle --target linux-x64      # dist/linux-x64/simple-voice-converter-linux-x64.tar.gz
+bun run bundle --target android-arm64  # dist/android-arm64/simple-voice-converter-android-arm64.apk
 ```
 
 Each bundle is one file that carries VoxCPM2's command and ONNX Runtime inside it, and no models. Attach the four files to the GitHub release as they are. Start the release notes with a `## What's new` heading and a bullet list; the app shows those bullets as plain text, and shows no **What's new** link when no newer release has them.
 
 - The Windows executable gets `assets/icon.ico`.
-- The macOS executable goes into `Simple Audio Converter.app` with `assets/icon.icns`, signed ad hoc, since Apple silicon runs no unsigned code. It is built from Bun's release build, which runs on older macOS than a Bun built locally.
+- The macOS executable goes into `Simple Voice Converter.app` with `assets/icon.icns`, signed ad hoc, since Apple silicon runs no unsigned code. It is built from Bun's release build, which runs on older macOS than a Bun built locally.
 - The Linux executable is packed in a tar archive, so it stays executable after the download.
 - The Android app needs the Android SDK and NDK, with `ANDROID_HOME` set when they are not in `~/Library/Android/sdk`. It is signed with the release key that `SIGNING_KEYSTORE` names, whose password is in the file `SIGNING_PASSWORD_FILE` names. Android installs an update only when it is signed with the same key.
 
@@ -165,9 +165,9 @@ On first start:
 
 - A Windows PC without the Microsoft Visual C++ Runtime offers to download Microsoft's installer, which shows Microsoft's license terms. ONNX Runtime and the window need the runtime.
 - The app shows its license and the third-party notices once, and runs only after they are accepted. A change to either text asks again.
-- The app unpacks VoxCPM2's command and ONNX Runtime into the `runtime` folder of its local folder, which is `%LOCALAPPDATA%\Win Voice\` on Windows. A newer executable unpacks its own copy and removes the older one.
+- The app unpacks VoxCPM2's command and ONNX Runtime into the `runtime` folder of its local folder, which is `%LOCALAPPDATA%\Simple Voice Converter\` on Windows. A newer executable unpacks its own copy and removes the older one.
 - The app downloads the pinned models into the `models` folder beside it, one file at a time, and checks each file's hash. A download that was closed or failed carries on from where it stopped.
-- Settings and the license choice stay in the settings folder, which is `%APPDATA%\Win Voice\` on Windows. [Where it keeps its files](#where-it-keeps-its-files) lists both folders for each system.
+- Settings and the license choice stay in the settings folder, which is `%APPDATA%\Simple Voice Converter\` on Windows. [Where it keeps its files](#where-it-keeps-its-files) lists both folders for each system.
 
 ## License
 

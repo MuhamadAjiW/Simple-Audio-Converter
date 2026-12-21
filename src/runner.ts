@@ -35,7 +35,7 @@ export async function run(upload: Upload, signal: AbortSignal): Promise<Outcome>
   state = { phase: "starting" };
   let tmp: string | undefined;
   try {
-    tmp = await mkdtemp(join(tmpdir(), "win-voice-"));
+    tmp = await mkdtemp(join(tmpdir(), "simple-voice-converter-"));
     const out = join(tmp, "out.wav");
     const { launch: first, watch } = await prepare(upload, tmp, out);
     let failure = "";

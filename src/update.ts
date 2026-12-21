@@ -5,11 +5,11 @@ import { version } from "../package.json";
 import { download } from "./models.ts";
 import { compiled, updateDir } from "./paths.ts";
 
-const repo = "MuhamadAjiW/Simple-Audio-Converter";
+const repo = "MuhamadAjiW/Simple-Voice-Converter";
 const releases = `https://api.github.com/repos/${repo}/releases?per_page=100`;
 const asset = (
-  { win32: "simple-audio-converter.exe", darwin: "simple-audio-converter-macos-arm64.zip" } as Record<string, string>
-)[process.platform] ?? "simple-audio-converter-linux-x64.tar.gz";
+  { win32: "simple-voice-converter.exe", darwin: "simple-voice-converter-macos-arm64.zip" } as Record<string, string>
+)[process.platform] ?? "simple-voice-converter-linux-x64.tar.gz";
 
 /** Where an update stands, as the help popup shows it. */
 export type UpdateState =
@@ -59,7 +59,7 @@ export async function check() {
   state = { phase: "checking" };
   try {
     const response = await fetch(releases, {
-      headers: { accept: "application/vnd.github+json", "user-agent": "simple-audio-converter" },
+      headers: { accept: "application/vnd.github+json", "user-agent": "simple-voice-converter" },
       signal: AbortSignal.timeout(15_000),
     });
     if (!response.ok) throw new Refusal(`GitHub answered ${response.status}. Try again later.`);

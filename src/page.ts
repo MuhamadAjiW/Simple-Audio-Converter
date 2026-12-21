@@ -1257,7 +1257,7 @@ function setupUpdate(box: HTMLElement) {
 
 /** Closes the app: its window, or the server behind this tab, saying so in `place`. */
 async function quit(place: HTMLElement = $(document, "main")) {
-  const close = (window as unknown as { winVoiceQuit?: () => Promise<void> }).winVoiceQuit;
+  const close = (window as unknown as { quitApp?: () => Promise<void> }).quitApp;
   if (close) return void close();
   await fetch("/api/quit", { method: "POST" }).catch(() => {});
   place.replaceChildren(h("h1", "", "You can close this tab."));
