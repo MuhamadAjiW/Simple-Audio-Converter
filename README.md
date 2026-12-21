@@ -5,8 +5,8 @@
 <h1 align="center">Simple Audio Converter</h1>
 
 <p align="center">
-  Read text aloud in any voice, give a recording a new voice, and pull speech out of noise.<br />
-  On your own computer, offline, in one free app for Windows, macOS, Linux and Android.
+  AI audio tools for everyone.<br />
+  No studio experience required. No uploading your recordings. No subscriptions. No limits.
 </p>
 
 <p align="center">
