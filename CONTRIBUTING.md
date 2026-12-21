@@ -8,6 +8,7 @@ Thanks for helping with Simple Audio Converter. Bug reports, ideas and pull requ
 - Open a [new issue](https://github.com/MuhamadAjiW/Simple-Audio-Converter/issues/new/choose) with the bug report or the feature request form.
 - Give the version from the help popup, your system and the steps that show the problem.
 - Don't attach a recording of someone who hasn't agreed to it. Describe the sound, or record yourself.
+- Report a security problem privately, as [SECURITY.md](SECURITY.md) says, not in an issue.
 
 ## Before you write code
 
