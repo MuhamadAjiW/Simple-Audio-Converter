@@ -1,8 +1,15 @@
 import { createServer, type IncomingMessage } from "node:http";
 import type { AddressInfo } from "node:net";
 
-/** What the fake host sends for a path: a body, a status, or a connection that breaks after `cut` bytes. */
-export type Answer = { status?: number; body?: string | Uint8Array; type?: string; cut?: number; drop?: boolean };
+/** What the fake host sends for a path: a body, a status, or a connection that breaks after `cut` bytes once `until` resolves. */
+export type Answer = {
+  status?: number;
+  body?: string | Uint8Array;
+  type?: string;
+  cut?: number;
+  until?: () => Promise<void>;
+  drop?: boolean;
+};
 
 /** One request the app made, as the fake host saw it. */
 export type Seen = { path: string; range?: string };
@@ -37,8 +44,11 @@ export async function startHost(): Promise<Host> {
       ...(from === null ? {} : { "content-range": `bytes ${from}-${whole.length - 1}/${whole.length}` }),
     });
     if (answer.cut === undefined) return void response.end(body);
-    // end() closes after the bytes are sent; destroy() can reset the connection and lose them on Linux.
-    response.write(body.subarray(0, answer.cut), () => request.socket.end());
+    // Closing before the app has stored the bytes can lose them, so the close waits for `until`.
+    response.write(body.subarray(0, answer.cut), async () => {
+      await answer.until?.();
+      request.socket.end();
+    });
   });
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   const { port } = server.address() as AddressInfo;
