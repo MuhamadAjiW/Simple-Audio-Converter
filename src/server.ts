@@ -8,6 +8,7 @@ import { type Outcome, progress, run, stop, type Upload } from "./runner.ts";
 import { parseSettings, type Settings } from "./settings.ts";
 import { setup, start } from "./setup.ts";
 import { accept, accepted, terms } from "./terms.ts";
+import { cancel, check, install, notes, startDownload, update } from "./update.ts";
 
 const port = 47860;
 
@@ -121,11 +122,19 @@ function serve(port: number) {
       },
       "/api/open/:link": {
         POST: (request) => {
-          const url = links[request.params.link];
+          const url = request.params.link === "release" ? notes() : links[request.params.link];
           if (!url) return new Response("Unknown link", { status: 404 });
           openExternal(url);
           return new Response(null, { status: 204 });
         },
+      },
+      "/api/update": { GET: () => Response.json(update()) },
+      "/api/update/check": { POST: async () => Response.json(await check()) },
+      "/api/update/download": { POST: async () => Response.json(await startDownload()) },
+      "/api/update/cancel": { POST: () => Response.json(cancel()) },
+      // After a 204 the page quits this app, and the new one has already started.
+      "/api/update/install": {
+        POST: async () => ((await install()) ? new Response(null, { status: 204 }) : Response.json(update())),
       },
       "/api/terms": {
         GET: async () => Response.json({ accepted: await accepted(), ...terms }),

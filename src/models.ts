@@ -32,10 +32,19 @@ export async function have(model: Model): Promise<number> {
 /** Downloads a model into place, carrying on from its part, checks its hash, and reports the bytes on disk as they grow. */
 export async function fetchModel(model: Model, report: (bytes: number) => void = () => {}) {
   if (await placed(model)) return;
-  const file = fileOf(model);
+  await download({ ...model, path: fileOf(model), name: model.path }, report);
+}
+
+/** Downloads a pinned file to `path`, carrying on from its part, until it is in place or `signal` aborts. */
+export async function download(
+  model: Model & { name: string },
+  report: (bytes: number) => void,
+  signal?: AbortSignal,
+) {
+  const file = model.path;
   const part = `${file}.part`;
   const host = new URL(model.url).host;
-  const lost = () => new Error(`${host} could not be reached. Check the internet connection.`);
+  const lost = () => signal?.reason ?? new Error(`${host} could not be reached. Check the internet connection.`);
   await mkdir(dirname(file), { recursive: true });
   let bytes = await sizeOf(part);
   if (bytes > model.size) {
@@ -50,7 +59,8 @@ export async function fetchModel(model: Model, report: (bytes: number) => void =
     const stall = setTimeout(() => controller.abort(), STALL_MS);
     try {
       const headers: Record<string, string> = bytes > 0 ? { range: `bytes=${bytes}-` } : {};
-      const response = await fetch(model.url, { headers, signal: controller.signal }).catch(() => {
+      const both = signal ? AbortSignal.any([controller.signal, signal]) : controller.signal;
+      const response = await fetch(model.url, { headers, signal: both }).catch(() => {
         throw lost();
       });
       if (!response.ok || !response.body) throw new Error(`${host} answered ${response.status}.`);
@@ -85,7 +95,7 @@ export async function fetchModel(model: Model, report: (bytes: number) => void =
   const digest = hash.digest("hex");
   if (digest !== model.sha256) {
     await rm(part);
-    throw new Damaged(`${model.path} arrived damaged and was deleted. Retry downloads it again.`);
+    throw new Damaged(`${model.name} arrived damaged and was deleted. Retry downloads it again.`);
   }
   await rename(part, file);
 }

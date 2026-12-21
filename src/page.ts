@@ -1098,6 +1098,102 @@ function setupHelp() {
     openSheet(false);
     readTerms();
   };
+  setupUpdate($(help, ".update"));
+}
+
+type UpdateState =
+  | { phase: "idle" }
+  | { phase: "checking" }
+  | { phase: "latest" }
+  | { phase: "available"; version: string; size: number }
+  | { phase: "downloading"; version: string; size: number; received: number }
+  | { phase: "ready"; version: string }
+  | { phase: "failed"; message: string };
+type UpdateInfo = { current: string; install: "restart" | "android"; state: UpdateState };
+
+/** The version row of the help popup, which checks for, downloads and installs a newer release. */
+function setupUpdate(box: HTMLElement) {
+  let poll = 0;
+  const megabytes = (bytes: number) => `${Math.round(bytes / 1e6)} MB`;
+  const button = (className: string, text: string, onclick: () => void) => {
+    const element = h("button", className, text);
+    element.type = "button";
+    element.onclick = onclick;
+    return element;
+  };
+  const two = (top: Node | string, bottom: string) => h("span", "", top, h("br"), h("small", "", bottom));
+  const call = async (path: string) => {
+    const response = await fetch(`/api/update${path}`, { method: path ? "POST" : "GET" }).catch(() => null);
+    if (response?.status === 204) return quit();
+    if (response?.ok) render(await response.json());
+  };
+  const render = (info: UpdateInfo) => {
+    const { state } = info;
+    const row = (...children: (Node | string)[]) => h("div", "update-row", ...children);
+    const version = h("span", "", `Version ${info.current}`);
+    let rows: HTMLElement[];
+    switch (state.phase) {
+      case "idle":
+        rows = [row(version, button("text-button", "Check for updates", () => void call("/check")))];
+        break;
+      case "checking":
+        rows = [row(version, h("small", "", h("i", "spinner"), "Checking…"))];
+        break;
+      case "latest":
+        rows = [row(version, h("small", "ok", "✓ Latest version"))];
+        break;
+      case "available":
+        rows = [
+          row(
+            two(h("span", "", h("b", "", `Version ${state.version}`), " is available"), `You have ${info.current} · ${megabytes(state.size)}`),
+            button("pill", "Download", () => void call("/download")),
+          ),
+          row(button("text-button", "What's new ↗", () => void fetch("/api/open/release", { method: "POST" }))),
+        ];
+        break;
+      case "downloading": {
+        const bar = h("div", "bar", h("i"));
+        (bar.firstElementChild as HTMLElement).style.width = `${(100 * state.received) / state.size}%`;
+        rows = [
+          row(
+            two(`Downloading ${state.version}`, `${megabytes(state.received)} of ${megabytes(state.size)}`),
+            button("text-button", "Cancel", () => void call("/cancel")),
+          ),
+          bar,
+        ];
+        break;
+      }
+      case "ready": {
+        const android = info.install === "android";
+        rows = [
+          row(
+            two(h("span", "", h("b", "", state.version), " is ready"), android ? "Android asks you to confirm" : "The app closes and opens again"),
+            button("pill", android ? "Install" : "Restart", () => void call("/install")),
+          ),
+        ];
+        break;
+      }
+      case "failed":
+        rows = [row(h("span", "error", state.message), button("text-button", "Try again", () => void call("/check")))];
+        break;
+    }
+    box.replaceChildren(...rows);
+    window.clearTimeout(poll);
+    if (state.phase === "downloading" || state.phase === "checking") poll = window.setTimeout(() => void call(""), 500);
+  };
+  $(document, ".help").addEventListener("toggle", (event) => {
+    if ((event as ToggleEvent).newState === "open") void call("");
+    else window.clearTimeout(poll);
+  });
+  void call("");
+}
+
+/** Closes the app: its window, or the server behind this tab, saying so in `place`. */
+async function quit(place: HTMLElement = $(document, "main")) {
+  const close = (window as unknown as { winVoiceQuit?: () => Promise<void> }).winVoiceQuit;
+  if (close) return void close();
+  await fetch("/api/quit", { method: "POST" }).catch(() => {});
+  place.replaceChildren(h("h1", "", "You can close this tab."));
 }
 
 type Terms = { accepted: boolean; license: string; notice: string };
@@ -1141,12 +1237,7 @@ function showTerms() {
     await setup();
     startApp();
   };
-  $(section, ".decline").onclick = async () => {
-    const quit = (window as unknown as { winVoiceQuit?: () => Promise<void> }).winVoiceQuit;
-    if (quit) return void quit();
-    await fetch("/api/quit", { method: "POST" }).catch(() => {});
-    section.replaceChildren(h("h1", "", "You can close this tab."));
-  };
+  $(section, ".decline").onclick = () => void quit(section);
   section.hidden = false;
 }
 
