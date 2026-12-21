@@ -51,6 +51,7 @@ Simple Audio Converter reads text aloud in a chosen voice (Speak, VoxCPM2), says
 ## Working here
 
 - Run `bun run check` before committing. `bun run format` applies formatting and safe fixes. The pre-commit hook runs `bun run check:fast`, plus the Android compile when Android files are staged; CI runs all of it.
+- Open the pull request and stop there. The maintainer merges every pull request, as [CONTRIBUTING.md](CONTRIBUTING.md) says.
 - Write commit subjects and PR titles as `type(scope): summary` or `type: summary`. commitlint checks both.
 - Pin every dependency to an exact version, with no range and no `latest`. Bun's version is pinned in `packageManager`.
 - A comment you add is one line and says why. Leave existing comments as they are.

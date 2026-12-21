@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Setup and usage
+    url: https://github.com/MuhamadAjiW/Simple-Audio-Converter#get-started
+    about: How to install the app, what it needs, and where it keeps its files.

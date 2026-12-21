@@ -1,4 +1,4 @@
-// PreToolUse hook: refuses a commit that skips the Git hooks and a dependency added without an exact version.
+// PreToolUse hook: refuses a commit that skips the Git hooks, a merge, and a dependency added without an exact version.
 // Exit 2 blocks the call and shows the reason; any error of its own exits 0, so a broken hook never stops work.
 export {};
 
@@ -15,6 +15,9 @@ try {
   if (input.tool_name === "Bash") {
     if (/\bgit\b[^;&|]*\bcommit\b[^;&|]*(--no-verify|\s-[a-zA-Z]*n[a-zA-Z]*\b)/.test(command)) {
       deny("A commit here runs the Git hooks. Fix what they report instead of skipping them.");
+    }
+    if (/\bgh\s+pr\s+merge\b|\bgh\s+api\b[^;&|]*\/pulls\/\d+\/merge\b/.test(command)) {
+      deny("The maintainer merges every pull request. Stop once the checks pass, and report the link.");
     }
     const add = /\bbun\s+(add|install|i)\s+([^;&|]*)/.exec(command);
     if (add?.[2] && /(^|\s)[@a-z]/.test(add[2]) && !/(^|\s)(-E|--exact)(\s|$)/.test(add[2])) {

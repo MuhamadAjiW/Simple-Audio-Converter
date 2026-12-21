@@ -14,4 +14,4 @@ description: Commit, push and open or update a pull request with its validation 
    - `## Validation`: the commands and the runs, with their results.
    - `Unverified:`: what nothing you could run settled.
 5. Wait for the Check and PR title workflows with `gh pr checks`. Fix a failure at its cause and push again.
-6. Merge only when the person who owns the repository asks for it, with `gh pr merge --rebase --delete-branch`.
+6. Stop once the checks pass, and report the link. The maintainer merges every pull request; an agent does not.
