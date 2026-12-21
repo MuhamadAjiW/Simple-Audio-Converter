@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The page's background, the bg token in src/web/styles/base.css. -->
+    <color name="page">#faf8f3</color>
+    <bool name="light_page">true</bool>
+</resources>
