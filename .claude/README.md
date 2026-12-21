@@ -1,0 +1,71 @@
+# The harness
+
+What an agent is given when it works on this repository, and how to change it.
+
+| Part   | Where                                               | When it applies                                   |
+| ------ | --------------------------------------------------- | ------------------------------------------------- |
+| Guide  | `AGENTS.md`. `CLAUDE.md` imports it.                | Every session                                     |
+| Rules  | `.claude/rules/`                                    | When a file matching the rule's `paths` is opened |
+| Skills | `.agents/skills/`. `.claude/skills` links to it.    | When a task matches a skill's description         |
+| Agents | `.claude/agents/`                                   | When work is handed to one by name                |
+| Hooks  | `.claude/hooks/`, wired in `.claude/settings.json`  | Before a write or a command, and after each edit  |
+| Checks | `scripts/check-*.ts`, `biome.json` and `.githooks/` | `bun run check`, the Git hooks and CI             |
+
+A tool that does not read `.claude/` still reaches the rules: the table at the top of `AGENTS.md` links each one.
+
+## Rules
+
+| Rule                        | Applies to                                     |
+| --------------------------- | ---------------------------------------------- |
+| [page](rules/page.md)       | `src/page.*`                                   |
+| [server](rules/server.md)   | `src/**/*.ts`                                  |
+| [api](rules/api.md)         | `src/server.ts`, `src/page.ts` and `Server.kt` |
+| [android](rules/android.md) | `android/**`                                   |
+
+A rule holds what a check cannot see. It says what the reader is editing, then the few things that matter there.
+
+## Skills
+
+| Skill                                                       | For                                            |
+| ----------------------------------------------------------- | ---------------------------------------------- |
+| [fix-bug](../.agents/skills/fix-bug/SKILL.md)               | Reproducing, tracing and fixing a defect       |
+| [verify-change](../.agents/skills/verify-change/SKILL.md)   | Proving a change in the running app            |
+| [open-pr](../.agents/skills/open-pr/SKILL.md)               | Committing, pushing and opening a pull request |
+| [release](../.agents/skills/release/SKILL.md)               | Publishing a version to GitHub Releases        |
+| [capture-lesson](../.agents/skills/capture-lesson/SKILL.md) | Turning a mistake into a check or a rule       |
+
+## Agents
+
+| Agent                                    | Does                                                             |
+| ---------------------------------------- | ---------------------------------------------------------------- |
+| [code-reviewer](agents/code-reviewer.md) | Reviews a diff for defects, `/api` drift and unbacked claims     |
+| [qa](agents/qa.md)                       | Walks a changed journey in the running app and reports each step |
+
+An agent reviews work it did not write. It reports and changes nothing.
+
+## Hooks
+
+| Hook                                 | Runs                        | Does                                                                             |
+| ------------------------------------ | --------------------------- | -------------------------------------------------------------------------------- |
+| [rule-gate.ts](hooks/rule-gate.ts)   | Before a write or a command | Refuses a commit that skips the Git hooks, and a dependency without an exact pin |
+| [edit-check.ts](hooks/edit-check.ts) | After each edit             | Runs the checks that cover the edited file and reports a failure                 |
+
+Both exit 0 on an error of their own, so a broken hook cannot stop work. A gate catches a habit; it is not a security boundary.
+
+## Checks
+
+| Command                 | Fails on                                                                                    |
+| ----------------------- | ------------------------------------------------------------------------------------------- |
+| `biome ci .`            | A lint finding or unformatted code in TypeScript, CSS, HTML, JSON or Markdown               |
+| `bun run typecheck`     | A type error in `src/`, `scripts/`, `types/` or `.claude/hooks/`                            |
+| `bun run check:deps`    | A dependency without an exact version, or Bun not pinned in `packageManager`                |
+| `bun run check:harness` | A malformed skill, rule or agent, a broken `.claude/skills` link, or a broken Markdown link |
+| `bun run check:android` | A Kotlin compile error or warning                                                           |
+
+`bun run check` runs all of them. The pre-commit hook runs all but the Android compile, which it adds when Android files are staged. The commit-msg hook and CI run commitlint, and CI checks each PR title.
+
+## Changing the harness
+
+- Prefer a check to a rule, and a rule to a line in `AGENTS.md`. [Capture a lesson](../.agents/skills/capture-lesson/SKILL.md) gives the order.
+- A new rule, skill or agent gets a row in the tables above, and a rule also gets a row in `AGENTS.md`.
+- Keep each file short and in the same voice as its neighbours.

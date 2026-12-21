@@ -56,11 +56,7 @@ function icon(name: keyof typeof paths, filled = false): SVGSVGElement {
   return template.content.firstElementChild as SVGSVGElement;
 }
 
-function h<K extends keyof HTMLElementTagNameMap>(
-  tag: K,
-  className = "",
-  ...children: (Node | string)[]
-): HTMLElementTagNameMap[K] {
+function h<K extends keyof HTMLElementTagNameMap>(tag: K, className = "", ...children: (Node | string)[]): HTMLElementTagNameMap[K] {
   const element = document.createElement(tag);
   if (className) element.className = className;
   element.append(...children);
@@ -422,8 +418,8 @@ class Compare {
         void to.play();
       }
     }
-    [...this.switcher.children].forEach((button, at) => button.classList.toggle("on", at === index));
-    this.waves.forEach((wave, at) => wave.classList.toggle("on", at === index));
+    for (const [at, button] of [...this.switcher.children].entries()) button.classList.toggle("on", at === index);
+    for (const [at, wave] of this.waves.entries()) wave.classList.toggle("on", at === index);
     this.paint();
     this.onChoose(this.tracks[index]!);
   }
@@ -443,7 +439,8 @@ class Compare {
     const lanes = this.seek.parentElement!;
     lanes.style.setProperty("--progress", `${share * 100}%`);
     lanes.classList.toggle("moved", at > 0);
-    this.waves.forEach((wave, index) => wave.style.setProperty("--progress", index === this.active ? `${share * 100}%` : "0%"));
+    for (const [index, wave] of this.waves.entries())
+      wave.style.setProperty("--progress", index === this.active ? `${share * 100}%` : "0%");
     this.seek.value = String(at);
     this.time.replaceChildren(h("b", "", clock(at)), ` / ${clock(this.duration)}`);
   }
@@ -878,13 +875,7 @@ class Job {
     const card = h(
       "section",
       `card result rise${take.marks.length ? " with-marks" : ""}`,
-      h(
-        "div",
-        "result-head",
-        h("strong", "", take.title),
-        h("span", "hint", `${clock(take.sound.duration)} · ${length}`),
-        tools,
-      ),
+      h("div", "result-head", h("strong", "", take.title), h("span", "hint", `${clock(take.sound.duration)} · ${length}`), tools),
       body,
     );
     this.outcome.replaceChildren(card);
@@ -936,8 +927,7 @@ class Job {
       counts.hidden = !this.text.value.trim();
       const parts = paragraphs.reduce((sum, paragraph) => sum + paragraph.length, 0);
       $(counts, ".chars").textContent = plural(this.text.value.trim().length, "character", "characters");
-      $(counts, ".parts").textContent =
-        `${plural(paragraphs.length, "paragraph", "paragraphs")} · ${plural(parts, "part", "parts")}`;
+      $(counts, ".parts").textContent = `${plural(paragraphs.length, "paragraph", "paragraphs")} · ${plural(parts, "part", "parts")}`;
     }
     const slot = this.needed.find((each) => each.name === "voice");
     if (this.kind === "speak") $(this.view, '.slot[data-name="voice"]').hidden = !slot;
@@ -947,13 +937,10 @@ class Job {
         : this.kind === "clean"
           ? "Splits speech from everything else"
           : slot?.sound && slot.sound.duration > VOICE_SECONDS
-          ? `Uses ${VOICE_SECONDS} s of the voice, from ${clock(slot.start)}`
-          : "";
+            ? `Uses ${VOICE_SECONDS} s of the voice, from ${clock(slot.start)}`
+            : "";
     if (this.run.phase === "running") {
-      this.button.replaceChildren(
-        icon("stop"),
-        `Cancel · ${Math.floor((performance.now() - this.run.started) / 1000)} s`,
-      );
+      this.button.replaceChildren(icon("stop"), `Cancel · ${Math.floor((performance.now() - this.run.started) / 1000)} s`);
       this.button.classList.add("cancel");
       this.button.disabled = false;
     } else {
@@ -1201,7 +1188,12 @@ function setupUpdate(box: HTMLElement) {
     let rows: HTMLElement[];
     switch (state.phase) {
       case "idle":
-        rows = [row(version, button("text-button", "Check for updates", () => void call("/check")))];
+        rows = [
+          row(
+            version,
+            button("text-button", "Check for updates", () => void call("/check")),
+          ),
+        ];
         break;
       case "checking":
         rows = [row(version, h("small", "", h("i", "spinner"), "Checking…"))];
@@ -1212,7 +1204,10 @@ function setupUpdate(box: HTMLElement) {
       case "available":
         rows = [
           row(
-            two(h("span", "", h("b", "", `Version ${state.version}`), " is available"), `You have ${info.current} · ${megabytes(state.size)}`),
+            two(
+              h("span", "", h("b", "", `Version ${state.version}`), " is available"),
+              `You have ${info.current} · ${megabytes(state.size)}`,
+            ),
             button("pill", "Download", () => void call("/download")),
           ),
           ...whatsNewLink(info),
@@ -1234,14 +1229,22 @@ function setupUpdate(box: HTMLElement) {
         const android = info.install === "android";
         rows = [
           row(
-            two(h("span", "", h("b", "", state.version), " is ready"), android ? "Android asks you to confirm" : "The app closes and opens again"),
+            two(
+              h("span", "", h("b", "", state.version), " is ready"),
+              android ? "Android asks you to confirm" : "The app closes and opens again",
+            ),
             button("pill", android ? "Install" : "Restart", () => void call("/install")),
           ),
         ];
         break;
       }
       case "failed":
-        rows = [row(h("span", "error", state.message), button("text-button", "Try again", () => void call("/check")))];
+        rows = [
+          row(
+            h("span", "error", state.message),
+            button("text-button", "Try again", () => void call("/check")),
+          ),
+        ];
         break;
     }
     box.replaceChildren(...rows);
@@ -1358,8 +1361,7 @@ function renderSetup(section: HTMLElement, state: Exclude<Setup, { kind: "done" 
     bar.hidden = kind !== "now" && kind !== "fail";
     bar.classList.toggle("error", kind === "fail");
     $(bar, "i").style.width = `${(got / size) * 100}%`;
-    $(row, ".size").textContent =
-      got > 0 && got < size ? `${gigabytes(got, 2)} of ${gigabytes(size, 2)} GB` : `${gigabytes(size, 2)} GB`;
+    $(row, ".size").textContent = got > 0 && got < size ? `${gigabytes(got, 2)} of ${gigabytes(size, 2)} GB` : `${gigabytes(size, 2)} GB`;
   }
   // More digits while rounding would show an unfinished download as complete.
   let digits = 1;

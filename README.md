@@ -61,11 +61,11 @@ You are responsible for what you make with the app. It comes without warranty, a
 
 Download the file for your system from the [latest release](https://github.com/MuhamadAjiW/Simple-Audio-Converter/releases/latest):
 
-| System | File |
-|---|---|
-| Windows | `simple-audio-converter.exe` |
-| macOS | `simple-audio-converter-macos-arm64.zip` |
-| Linux | `simple-audio-converter-linux-x64.tar.gz` |
+| System  | File                                       |
+| ------- | ------------------------------------------ |
+| Windows | `simple-audio-converter.exe`               |
+| macOS   | `simple-audio-converter-macos-arm64.zip`   |
+| Linux   | `simple-audio-converter-linux-x64.tar.gz`  |
 | Android | `simple-audio-converter-android-arm64.apk` |
 
 ### Windows
@@ -119,20 +119,20 @@ Then pick a page from the bar on the left, or at the bottom on a phone, and go. 
 
 ### Where it keeps its files
 
-| What | Windows | macOS | Linux |
-|---|---|---|---|
+| What                                                     | Windows                                  | macOS                                                   | Linux                                    |
+| -------------------------------------------------------- | ---------------------------------------- | ------------------------------------------------------- | ---------------------------------------- |
 | Voice models, the app's libraries and downloaded updates | `%LOCALAPPDATA%\Simple Audio Converter\` | `~/Library/Application Support/Simple Audio Converter/` | `~/.local/share/simple-audio-converter/` |
-| Your settings | `%APPDATA%\Simple Audio Converter\` | `~/Library/Application Support/Simple Audio Converter/` | `~/.config/simple-audio-converter/` |
+| Your settings                                            | `%APPDATA%\Simple Audio Converter\`      | `~/Library/Application Support/Simple Audio Converter/` | `~/.config/simple-audio-converter/`      |
 
 Earlier versions kept these files in `Win Voice` folders, or `win-voice` on Linux. On its first start the app moves them to the new names, so models and settings stay. To remove the app, delete it and these folders. On Android, the app keeps its models and settings in its own storage, and uninstalling it removes them. Results you download go to the Downloads folder.
 
 ## The models
 
-| Page | Model | By | License |
-|---|---|---|---|
-| Speak | [VoxCPM2](https://huggingface.co/openbmb/VoxCPM2) | OpenBMB | Apache 2.0 |
+| Page    | Model                                                                              | By          | License    |
+| ------- | ---------------------------------------------------------------------------------- | ----------- | ---------- |
+| Speak   | [VoxCPM2](https://huggingface.co/openbmb/VoxCPM2)                                  | OpenBMB     | Apache 2.0 |
 | Convert | [Fun-CosyVoice3-0.5B](https://huggingface.co/FunAudioLLM/Fun-CosyVoice3-0.5B-2512) | FunAudioLLM | Apache 2.0 |
-| Clean | [Voice Isolator](https://huggingface.co/inworld/voice-isolator) | Inworld AI | Apache 2.0 |
+| Clean   | [Voice Isolator](https://huggingface.co/inworld/voice-isolator)                    | Inworld AI  | Apache 2.0 |
 
 Every model and library the app uses is listed with its license in [`NOTICE`](NOTICE), which the app also shows.
 
@@ -149,7 +149,10 @@ bun install
 bun run models   # downloads the pinned weights into models/, 6.5 GB
 bun run voxcpm   # builds voxcpm2-cli for macOS, Windows, Linux and Android into vendor/; Linux builds in Docker
 bun run dev      # opens the window; add --browser to use the browser instead
+bun run check    # lint, types, pinned dependencies, the agent harness and the Android compile
 ```
+
+`bun install` points Git at the hooks in `.githooks/`, which run the checks before each commit. [`AGENTS.md`](AGENTS.md) is the guide for working on the code.
 
 Inworld publishes the Voice Isolator only as PyTorch weights, so its ONNX file is exported once and attached to the `models-1` release. `scripts/export-voice-isolator.py` rebuilds the same file from `denoiser.safetensors` at the revision named in that release, with the `inworld-voice-isolation` package, torch and onnx installed.
 

@@ -15,7 +15,11 @@ export class Damaged extends Error {}
 // A connection that sends nothing for this long counts as lost.
 const STALL_MS = 30_000;
 
-const sizeOf = (file: string) => stat(file).then(({ size }) => size, () => 0);
+const sizeOf = (file: string) =>
+  stat(file).then(
+    ({ size }) => size,
+    () => 0,
+  );
 const fileOf = (model: Model) => join(modelsDir, model.path);
 
 /** A model is in place once its file has the pinned size. */
@@ -36,11 +40,7 @@ export async function fetchModel(model: Model, report: (bytes: number) => void =
 }
 
 /** Downloads a pinned file to `path`, carrying on from its part, until it is in place or `signal` aborts. */
-export async function download(
-  model: Model & { name: string },
-  report: (bytes: number) => void,
-  signal?: AbortSignal,
-) {
+export async function download(model: Model & { name: string }, report: (bytes: number) => void, signal?: AbortSignal) {
   const file = model.path;
   const part = `${file}.part`;
   const host = new URL(model.url).host;

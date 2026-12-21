@@ -3,7 +3,7 @@ import type { Pcm } from "../audio.ts";
 import { modelsDir } from "../paths.ts";
 import { resample } from "./dsp.ts";
 import { speakerFbank, tokenizerMel, voiceMel } from "./features.ts";
-import { defaultDevices, type Device, InferenceSession, type Report, Tensor, withModel } from "./ort.ts";
+import { defaultDevices, type InferenceSession, type Report, Tensor, withModel } from "./ort.ts";
 
 export const RATE = 24000;
 const HEARD_RATE = 16000;
@@ -68,12 +68,7 @@ async function tokenize(session: InferenceSession, samples: Float32Array): Promi
 }
 
 /** Says the source again in the voice, keeping the source's words and timing. Returns 24 kHz audio. */
-export async function convert(
-  source: Pcm,
-  voice: Pcm,
-  report: Report,
-  devices = defaultDevices(),
-): Promise<Float32Array> {
+export async function convert(source: Pcm, voice: Pcm, report: Report, devices = defaultDevices()): Promise<Float32Array> {
   const sample = voiceSample(voice);
   const voiceHeard = resample(sample, voice.rate, HEARD_RATE);
   const voiceFull = resample(sample, voice.rate, RATE);

@@ -1,0 +1,7 @@
+#!/bin/sh
+set -eu
+bun run check:fast
+# The Android compile takes a while, so it runs only when Android code is staged; CI always runs it.
+if git diff --cached --name-only | grep -q '^android/'; then
+  bun run check:android
+fi

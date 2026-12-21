@@ -35,8 +35,7 @@ type Format = { code: number; channels: number; rate: number; bits: number };
 
 const readers: Record<string, (view: DataView, at: number) => number> = {
   "1/16": (view, at) => view.getInt16(at, true) / 32768,
-  "1/24": (view, at) =>
-    (view.getUint8(at) | (view.getUint8(at + 1) << 8) | (view.getInt8(at + 2) << 16)) / 8388608,
+  "1/24": (view, at) => (view.getUint8(at) | (view.getUint8(at + 1) << 8) | (view.getInt8(at + 2) << 16)) / 8388608,
   "1/32": (view, at) => view.getInt32(at, true) / 2147483648,
   "3/32": (view, at) => view.getFloat32(at, true),
 };

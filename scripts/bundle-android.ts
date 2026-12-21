@@ -11,7 +11,8 @@ const sdk = process.env.ANDROID_HOME ?? join(homedir(), "Library", "Android", "s
 const keystore = process.env.SIGNING_KEYSTORE;
 const password = process.env.SIGNING_PASSWORD_FILE;
 
-if (!existsSync(join(vendor, "voxcpm2-cli"))) fail("vendor/voxcpm/android-arm64/ is empty. Run scripts/build-voxcpm.sh android-arm64 first.");
+if (!existsSync(join(vendor, "voxcpm2-cli")))
+  fail("vendor/voxcpm/android-arm64/ is empty. Run scripts/build-voxcpm.sh android-arm64 first.");
 if (!keystore || !password) fail("Set SIGNING_KEYSTORE to the release keystore and SIGNING_PASSWORD_FILE to a file holding its password.");
 
 rmSync(generated, { recursive: true, force: true });

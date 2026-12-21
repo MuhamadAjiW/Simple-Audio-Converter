@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import type { Pcm } from "../audio.ts";
 import { resample } from "../convert/dsp.ts";
-import { defaultDevices, type Device, type Report, Tensor, withModel } from "../convert/ort.ts";
+import { type Device, defaultDevices, type Report, Tensor, withModel } from "../convert/ort.ts";
 import { modelsDir } from "../paths.ts";
 
 const RATE = 48000;

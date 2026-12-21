@@ -3,9 +3,19 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
+  "packageManager": "bun@1.4.5",
   "scripts": {
     "dev": "bun src/main.ts",
-    "check": "tsc --noEmit -p tsconfig.check.json",
+    "lint": "biome lint .",
+    "format": "biome check --write .",
+    "typecheck": "tsc --noEmit -p tsconfig.check.json",
+    "check": "bun run check:fast && bun run check:android",
+    "check:fast": "biome ci . && bun run typecheck && bun run check:deps && bun run check:harness",
+    "check:deps": "bun scripts/check-deps.ts",
+    "check:harness": "bun scripts/check-harness.ts",
+    "check:android": "bun scripts/check-android.ts",
+    "commitlint": "commitlint",
+    "prepare": "git config core.hooksPath .githooks || true",
     "models": "bun scripts/fetch-models.ts",
     "voxcpm": "scripts/build-voxcpm.sh",
     "bundle": "bun scripts/bundle.ts",
@@ -17,9 +27,12 @@
     "webview-bun": "2.4.0"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.6.11",
+    "@commitlint/cli": "21.3.0",
+    "@commitlint/config-conventional": "21.3.0",
     "@resvg/resvg-js": "2.6.2",
-    "@types/bun": "latest",
+    "@types/bun": "1.4.5",
     "resedit": "2.0.3",
-    "typescript": "^5.9.0"
+    "typescript": "5.9.3"
   }
 }
