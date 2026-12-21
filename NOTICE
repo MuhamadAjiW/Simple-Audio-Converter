@@ -20,6 +20,9 @@ Software
 - Bun, MIT License, which statically links JavaScriptCore and WebKit under the
   LGPL 2 and other libraries under their own licenses: https://bun.com/docs/project/licensing
 - Instrument Sans and Instrument Serif, SIL Open Font License 1.1, text below
+- In the Android app: the Kotlin standard library, Apache License 2.0,
+  https://github.com/JetBrains/kotlin, and LLVM's libc++, Apache License 2.0
+  with LLVM Exceptions, https://github.com/llvm/llvm-project
 
 The Microsoft Visual C++ Redistributable is not part of Win Voice. On a PC that
 lacks it, Win Voice offers to download Microsoft's installer from Microsoft. It

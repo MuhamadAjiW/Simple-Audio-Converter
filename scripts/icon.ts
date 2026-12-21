@@ -49,4 +49,9 @@ const macSizes = { icp4: 16, icp5: 32, icp6: 64, ic07: 128, ic08: 256, ic09: 512
 await Bun.write("assets/icon.icns", icns(Object.entries(macSizes).map(([type, size]) => ({ type, png: render(size) }))));
 await Bun.write("assets/icon.ico", ico(sizes.map((size) => ({ size, png: render(size) }))));
 await Bun.write("assets/icon.png", render(512));
-console.log(`Wrote assets/icon.ico with ${sizes.length} sizes, assets/icon.icns and assets/icon.png`);
+// Android picks the launcher icon for the screen's density.
+const densities = { mdpi: 48, hdpi: 72, xhdpi: 96, xxhdpi: 144, xxxhdpi: 192 };
+for (const [density, size] of Object.entries(densities)) {
+  await Bun.write(`android/app/src/main/res/mipmap-${density}/ic_launcher.png`, render(size));
+}
+console.log(`Wrote assets/icon.ico with ${sizes.length} sizes, assets/icon.icns, assets/icon.png and the Android launcher icons`);
