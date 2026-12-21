@@ -46,3 +46,6 @@ export const ortDir = compiled
   : join(root, "node_modules", "onnxruntime-node", "bin", "napi-v6", process.platform, process.arch);
 
 export const modelsDir = compiled ? join(localDir(), "models") : join(root, "models");
+
+/** Where a downloaded update waits until it is installed. */
+export const updateDir = join(localDir(), "update");

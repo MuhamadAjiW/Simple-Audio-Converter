@@ -90,7 +90,7 @@ class Setup(private val dir: File, pinned: String) {
             val current = Run.Downloading(model.path, have(model), already, since)
             run = current
             try {
-                fetch(model) { current.have = it }
+                download(model.url, file(model), model.sha256, model.size, model.path, { current.have = it })
             } catch (error: Exception) {
                 run = Run.Failed(model.path, error.message ?: error.toString(), error !is Damaged)
                 return
@@ -98,76 +98,80 @@ class Setup(private val dir: File, pinned: String) {
         }
         run = Run.Idle
     }
+}
 
-    /** Downloads a model into place, carrying on from its part, checks its hash, and reports the bytes on disk as they grow. */
-    private fun fetch(model: Model, report: (Long) -> Unit) {
-        val target = file(model)
-        val part = File(dir, "${model.path}.part")
-        val host = URL(model.url).host
-        val lost = { IOException("$host could not be reached. Check the internet connection.") }
-        target.parentFile?.mkdirs()
-        if (part.length() > model.size) part.delete()
-        var bytes = part.length()
-        val hash = MessageDigest.getInstance("SHA-256")
-        if (bytes > 0) part.inputStream().use { stream -> stream.copyTo(DigestSink(hash)) }
-        report(bytes)
-        if (bytes < model.size) {
-            val connection = try {
-                (URL(model.url).openConnection() as HttpURLConnection).apply {
-                    // A connection that sends nothing for this long counts as lost.
-                    connectTimeout = 30_000
-                    readTimeout = 30_000
-                    if (bytes > 0) setRequestProperty("Range", "bytes=$bytes-")
-                    connect()
-                }
+private class DigestSink(private val hash: MessageDigest) : java.io.OutputStream() {
+    override fun write(b: Int) = hash.update(b.toByte())
+    override fun write(b: ByteArray, off: Int, len: Int) = hash.update(b, off, len)
+}
+
+/** A download its caller stopped. */
+class Stopped : IOException("Stopped")
+
+/** Downloads a pinned file into place, carrying on from its part, until it is in place or `stopped` says so. */
+fun download(url: String, target: File, sha256: String, size: Long, name: String, report: (Long) -> Unit, stopped: () -> Boolean = { false }) {
+    val part = File("${target.path}.part")
+    val host = URL(url).host
+    val lost = { IOException("$host could not be reached. Check the internet connection.") }
+    target.parentFile?.mkdirs()
+    if (part.length() > size) part.delete()
+    var bytes = part.length()
+    val hash = MessageDigest.getInstance("SHA-256")
+    if (bytes > 0) part.inputStream().use { stream -> stream.copyTo(DigestSink(hash)) }
+    report(bytes)
+    if (bytes < size) {
+        val connection = try {
+            (URL(url).openConnection() as HttpURLConnection).apply {
+                // A connection that sends nothing for this long counts as lost.
+                connectTimeout = 30_000
+                readTimeout = 30_000
+                if (bytes > 0) setRequestProperty("Range", "bytes=$bytes-")
+                connect()
+            }
+        } catch (_: IOException) {
+            throw lost()
+        }
+        try {
+            val status = try {
+                connection.responseCode
             } catch (_: IOException) {
                 throw lost()
             }
-            try {
-                val status = try {
-                    connection.responseCode
-                } catch (_: IOException) {
-                    throw lost()
-                }
-                if (status !in 200..299) throw IOException("$host answered $status.")
-                // A server that ignores the range sends the whole file again.
-                val whole = status != 206
-                if (whole) {
-                    bytes = 0
-                    hash.reset()
-                }
-                val buffer = ByteArray(1 shl 16)
-                connection.inputStream.use { input ->
-                    FileOutputStream(part, !whole).use { output ->
-                        while (true) {
-                            val count = try {
-                                input.read(buffer)
-                            } catch (_: IOException) {
-                                throw lost()
-                            }
-                            if (count < 0) break
-                            hash.update(buffer, 0, count)
-                            output.write(buffer, 0, count)
-                            bytes += count
-                            report(bytes)
+            if (status !in 200..299) throw IOException("$host answered $status.")
+            // A server that ignores the range sends the whole file again.
+            val whole = status != 206
+            if (whole) {
+                bytes = 0
+                hash.reset()
+            }
+            val buffer = ByteArray(1 shl 16)
+            connection.inputStream.use { input ->
+                FileOutputStream(part, !whole).use { output ->
+                    while (true) {
+                        val count = try {
+                            input.read(buffer)
+                        } catch (_: IOException) {
+                            if (stopped()) throw Stopped()
+                            throw lost()
                         }
+                        if (count < 0) break
+                        if (stopped()) throw Stopped()
+                        hash.update(buffer, 0, count)
+                        output.write(buffer, 0, count)
+                        bytes += count
+                        report(bytes)
                     }
                 }
-            } finally {
-                connection.disconnect()
             }
-            if (bytes < model.size) throw lost()
+        } finally {
+            connection.disconnect()
         }
-        val digest = hash.digest().joinToString("") { "%02x".format(it) }
-        if (digest != model.sha256) {
-            part.delete()
-            throw Damaged("${model.path} arrived damaged and was deleted. Retry downloads it again.")
-        }
-        if (!part.renameTo(target)) throw IOException("${model.path} could not be put in place.")
+        if (bytes < size) throw lost()
     }
-
-    private class DigestSink(private val hash: MessageDigest) : java.io.OutputStream() {
-        override fun write(b: Int) = hash.update(b.toByte())
-        override fun write(b: ByteArray, off: Int, len: Int) = hash.update(b, off, len)
+    val digest = hash.digest().joinToString("") { "%02x".format(it) }
+    if (digest != sha256) {
+        part.delete()
+        throw Damaged("$name arrived damaged and was deleted. Retry downloads it again.")
     }
+    if (!part.renameTo(target)) throw IOException("$name could not be put in place.")
 }

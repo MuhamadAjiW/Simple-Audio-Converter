@@ -16,7 +16,8 @@ android {
         applicationId = "io.github.muhamadajiw.simpleaudioconverter"
         minSdk = 29
         targetSdk = 36
-        versionCode = 1
+        // 1.2.3 is 10203, so each release installs over the one before.
+        versionCode = version.split(".").map(String::toInt).let { (major, minor, patch) -> major * 10000 + minor * 100 + patch }
         versionName = version
         ndk { abiFilters += "arm64-v8a" }
     }

@@ -42,7 +42,7 @@ Drop in a recording or a video and get three tracks back: the original audio, th
 ## Why use it
 
 - **Private.** Everything runs on your computer or phone. Your text and your recordings never leave it.
-- **Offline.** After the first start, the app needs no internet connection.
+- **Offline.** After the first start, the app needs no internet connection. It contacts GitHub only when you choose **Check for updates**.
 - **Nothing to install.** Download one file and open it. On Android, the file is the app to install.
 - **Your GPU, if you have one.** On Windows, every page uses an NVIDIA, AMD or Intel graphics card when it can. On macOS, Speak uses the Apple GPU, on Linux, any Vulkan graphics card, and on Android, a Qualcomm Adreno GPU through OpenCL. Everything else runs on the processor.
 - **Free and open source,** under the Apache License 2.0.
@@ -93,21 +93,25 @@ Download the file for your system from the [latest release](https://github.com/M
 
 ![The setup screen, downloading the voice models](docs/screenshots/setup.png)
 
-Then pick a page from the bar on the left, or at the bottom on a phone, and go. The **?** button at the bottom left opens help, credits and a link to report a problem.
+Then pick a page from the bar on the left, or at the bottom on a phone, and go. The **?** button at the bottom left opens help, credits, a link to report a problem, and the app's version with **Check for updates**.
+
+### Updates
+
+**Check for updates** asks GitHub for the latest release. When a newer one exists, **Download** fetches it and checks it against GitHub's SHA-256 hash of the file. Then **Restart** swaps it in for the app you run and opens it again. On macOS the app must be in a folder you can write to, such as Applications. On Android, **Install** opens Android's update prompt; the first time, Android asks you to allow this app to install apps.
 
 ### What you need
 
 - Windows 11, 64-bit; macOS 14 or later on Apple silicon; 64-bit Linux on an x86 processor with glibc 2.36 or later, such as Debian 12 or Ubuntu 24.04; or Android 10 or later on a 64-bit ARM phone.
 - On a phone, enough memory for the models in use: Speak's models are 3.5 GB, and Convert used 2.9 GB on a computer.
 - About 7 GB of free disk space for the app and its models.
-- An internet connection for the first start only.
+- An internet connection for the first start, and to update.
 - A graphics card is optional. Without one, everything still works on the processor, more slowly.
 
 ### Where it keeps its files
 
 | What | Windows | macOS | Linux |
 |---|---|---|---|
-| Voice models and the app's libraries | `%LOCALAPPDATA%\Win Voice\` | `~/Library/Application Support/Win Voice/` | `~/.local/share/win-voice/` |
+| Voice models, the app's libraries and downloaded updates | `%LOCALAPPDATA%\Win Voice\` | `~/Library/Application Support/Win Voice/` | `~/.local/share/win-voice/` |
 | Your settings | `%APPDATA%\Win Voice\` | `~/Library/Application Support/Win Voice/` | `~/.config/win-voice/` |
 
 To remove the app, delete it and these folders. On Android, the app keeps its models and settings in its own storage, and uninstalling it removes them. Results you download go to the Downloads folder.

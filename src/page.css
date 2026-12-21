@@ -1437,6 +1437,77 @@ main {
   color: var(--text);
 }
 
+.help .update {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  border-radius: var(--radius-control);
+  background: var(--fill);
+  font-size: 14px;
+  line-height: 20px;
+}
+.update-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.update-row > span {
+  flex: 1;
+}
+.update small {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+.update .ok {
+  color: var(--accent);
+}
+.update .error {
+  color: var(--error);
+}
+.update .pill {
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.update .pill:hover {
+  background: var(--accent-hover);
+}
+.update .bar {
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--fill-strong);
+}
+.update .bar i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent);
+  transition: width var(--duration-slow) var(--ease-out);
+}
+.update .spinner {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 6px;
+  border: 2px solid var(--fill-strong);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  vertical-align: -2px;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
 /* Help and credits sit in their own bubble at the bottom left. */
 .help-button {
   position: fixed;

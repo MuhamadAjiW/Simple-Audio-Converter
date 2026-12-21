@@ -32,6 +32,7 @@ class Server(private val context: Context, private val events: Events) {
         digest().joinToString("") { "%02x".format(it) }
     }
     private val setup = Setup(models, asset("models.json").decodeToString())
+    private val updater = Updater(context)
     private val jobs = Jobs(models, File(context.applicationInfo.nativeLibraryDir), context.cacheDir)
     private val http = HttpServer(::handle)
 
@@ -65,6 +66,11 @@ class Server(private val context: Context, private val events: Events) {
                 Response.json(settings.json())
             }
             route.startsWith("POST /api/open/") -> open(request.path.removePrefix("/api/open/"))
+            route == "GET /api/update" -> Response.json(updater.state())
+            route == "POST /api/update/check" -> Response.json(updater.check())
+            route == "POST /api/update/download" -> Response.json(updater.startDownload())
+            route == "POST /api/update/cancel" -> Response.json(updater.cancel())
+            route == "POST /api/update/install" -> Response.json(updater.install())
             route == "GET /api/terms" -> Response.json(
                 JSONObject().put("accepted", accepted()).put("license", license).put("notice", notice).toString(),
             )
@@ -135,7 +141,8 @@ class Server(private val context: Context, private val events: Events) {
     /** The pages the help popup opens in the browser, and no others. */
     private fun open(link: String): Response {
         val repo = "https://github.com/MuhamadAjiW/Simple-Audio-Converter"
-        val url = mapOf("issue" to "$repo/issues/new", "repo" to repo)[link] ?: return Response.text(404, "Unknown link")
+        val url = (if (link == "release") updater.notes() else mapOf("issue" to "$repo/issues/new", "repo" to repo)[link])
+            ?: return Response.text(404, "Unknown link")
         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         return Response.empty
     }
