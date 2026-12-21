@@ -31,7 +31,7 @@ async function showWindow(url: string): Promise<boolean> {
     window.title = "Simple Audio Converter";
     window.size = { width: 1040, height: 780, hint: SizeHint.NONE };
     // Declining the license closes the app; no job runs before it is accepted.
-    window.bind("winVoiceQuit", () => process.exit(0));
+    window.bind("quitApp", () => process.exit(0));
     window.navigate(url);
     window.run();
     return true;
@@ -43,7 +43,7 @@ async function showWindow(url: string): Promise<boolean> {
 
 const ready = await next("ready");
 const url = ready.kind === "ready" ? ready.url : "";
-console.log(`Win Voice is running at ${url}`);
+console.log(`Simple Audio Converter is running at ${url}`);
 
 if (process.argv.includes("--browser") || !(await showWindow(url))) {
   void next("exit").then(() => process.exit(0));

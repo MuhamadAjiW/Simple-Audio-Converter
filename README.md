@@ -111,10 +111,10 @@ Then pick a page from the bar on the left, or at the bottom on a phone, and go. 
 
 | What | Windows | macOS | Linux |
 |---|---|---|---|
-| Voice models, the app's libraries and downloaded updates | `%LOCALAPPDATA%\Win Voice\` | `~/Library/Application Support/Win Voice/` | `~/.local/share/win-voice/` |
-| Your settings | `%APPDATA%\Win Voice\` | `~/Library/Application Support/Win Voice/` | `~/.config/win-voice/` |
+| Voice models, the app's libraries and downloaded updates | `%LOCALAPPDATA%\Simple Audio Converter\` | `~/Library/Application Support/Simple Audio Converter/` | `~/.local/share/simple-audio-converter/` |
+| Your settings | `%APPDATA%\Simple Audio Converter\` | `~/Library/Application Support/Simple Audio Converter/` | `~/.config/simple-audio-converter/` |
 
-To remove the app, delete it and these folders. On Android, the app keeps its models and settings in its own storage, and uninstalling it removes them. Results you download go to the Downloads folder.
+Earlier versions kept these files in `Win Voice` folders, or `win-voice` on Linux. On its first start the app moves them to the new names, so models and settings stay. To remove the app, delete it and these folders. On Android, the app keeps its models and settings in its own storage, and uninstalling it removes them. Results you download go to the Downloads folder.
 
 ## The models
 
@@ -165,9 +165,9 @@ On first start:
 
 - A Windows PC without the Microsoft Visual C++ Runtime offers to download Microsoft's installer, which shows Microsoft's license terms. ONNX Runtime and the window need the runtime.
 - The app shows its license and the third-party notices once, and runs only after they are accepted. A change to either text asks again.
-- The app unpacks VoxCPM2's command and ONNX Runtime into the `runtime` folder of its local folder, which is `%LOCALAPPDATA%\Win Voice\` on Windows. A newer executable unpacks its own copy and removes the older one.
+- The app unpacks VoxCPM2's command and ONNX Runtime into the `runtime` folder of its local folder, which is `%LOCALAPPDATA%\Simple Audio Converter\` on Windows. A newer executable unpacks its own copy and removes the older one.
 - The app downloads the pinned models into the `models` folder beside it, one file at a time, and checks each file's hash. A download that was closed or failed carries on from where it stopped.
-- Settings and the license choice stay in the settings folder, which is `%APPDATA%\Win Voice\` on Windows. [Where it keeps its files](#where-it-keeps-its-files) lists both folders for each system.
+- Settings and the license choice stay in the settings folder, which is `%APPDATA%\Simple Audio Converter\` on Windows. [Where it keeps its files](#where-it-keeps-its-files) lists both folders for each system.
 
 ## License
 
