@@ -6,7 +6,7 @@
 
 <p align="center">
   Read text aloud in any voice, give a recording a new voice, and pull speech out of noise.<br />
-  On your own computer, offline, in one free app for Windows, macOS and Linux.
+  On your own computer, offline, in one free app for Windows, macOS, Linux and Android.
 </p>
 
 <p align="center">
@@ -41,10 +41,10 @@ Drop in a recording or a video and get three tracks back: the original audio, th
 
 ## Why use it
 
-- **Private.** Everything runs on your computer. Your text and your recordings never leave it.
+- **Private.** Everything runs on your computer or phone. Your text and your recordings never leave it.
 - **Offline.** After the first start, the app needs no internet connection.
-- **Nothing to install.** Download one file and open it.
-- **Your GPU, if you have one.** On Windows, every page uses an NVIDIA, AMD or Intel graphics card when it can. On macOS, Speak uses the Apple GPU, and on Linux, any Vulkan graphics card. Everything else runs on the processor.
+- **Nothing to install.** Download one file and open it. On Android, the file is the app to install.
+- **Your GPU, if you have one.** On Windows, every page uses an NVIDIA, AMD or Intel graphics card when it can. On macOS, Speak uses the Apple GPU, and on Linux, any Vulkan graphics card. Everything else, and everything on Android, runs on the processor.
 - **Free and open source,** under the Apache License 2.0.
 
 ## Get started
@@ -56,6 +56,7 @@ Download the file for your system from the [latest release](https://github.com/M
 | Windows | `simple-audio-converter.exe` |
 | macOS | `simple-audio-converter-macos-arm64.zip` |
 | Linux | `simple-audio-converter-linux-x64.tar.gz` |
+| Android | `simple-audio-converter-android-arm64.apk` |
 
 ### Windows
 
@@ -79,6 +80,12 @@ Download the file for your system from the [latest release](https://github.com/M
 
 2. The app opens in its own window when GTK 4 and WebKitGTK 6.0 are installed, and in your browser when they are not. On Debian and Ubuntu, `sudo apt install libgtk-4-1 libwebkitgtk-6.0-4` adds them.
 
+### Android
+
+1. Download the APK on your phone, and open it from the notification or the Files app.
+2. Android asks to let your browser or Files app install apps. Allow it, then choose **Install**. The app is not from Google Play, so Play Protect may warn about it.
+3. The app asks for the microphone only when you choose **Record**.
+
 ### Then, on every system
 
 1. Read and accept the license.
@@ -86,11 +93,12 @@ Download the file for your system from the [latest release](https://github.com/M
 
 ![The setup screen, downloading the voice models](docs/screenshots/setup.png)
 
-Then pick a page from the bar on the left and go. The **?** button at the bottom left opens help, credits and a link to report a problem.
+Then pick a page from the bar on the left, or at the bottom on a phone, and go. The **?** button at the bottom left opens help, credits and a link to report a problem.
 
 ### What you need
 
-- Windows 11, 64-bit; macOS 14 or later on Apple silicon; or 64-bit Linux on an x86 processor with glibc 2.36 or later, such as Debian 12 or Ubuntu 24.04.
+- Windows 11, 64-bit; macOS 14 or later on Apple silicon; 64-bit Linux on an x86 processor with glibc 2.36 or later, such as Debian 12 or Ubuntu 24.04; or Android 10 or later on a 64-bit ARM phone.
+- On a phone, enough memory for the models in use: Speak's models are 3.5 GB, and Convert used 2.9 GB on a computer.
 - About 7 GB of free disk space for the app and its models.
 - An internet connection for the first start only.
 - A graphics card is optional. Without one, everything still works on the processor, more slowly.
@@ -102,7 +110,7 @@ Then pick a page from the bar on the left and go. The **?** button at the bottom
 | Voice models and the app's libraries | `%LOCALAPPDATA%\Win Voice\` | `~/Library/Application Support/Win Voice/` | `~/.local/share/win-voice/` |
 | Your settings | `%APPDATA%\Win Voice\` | `~/Library/Application Support/Win Voice/` | `~/.config/win-voice/` |
 
-To remove the app, delete it and these folders.
+To remove the app, delete it and these folders. On Android, the app keeps its models and settings in its own storage, and uninstalling it removes them. Results you download go to the Downloads folder.
 
 ## The models
 
@@ -118,12 +126,14 @@ Every model and library the app uses is listed with its license in [`NOTICE`](NO
 
 The app is TypeScript on [Bun](https://bun.com). The window is the system's web view: WebView2 on Windows, WebKit on macOS and WebKitGTK on Linux. Speak runs VoxCPM2 through `voxcpm2-cli` from llama.cpp-omni, on Vulkan, Metal or the processor. Convert and Clean run on ONNX Runtime, on DirectML on Windows and on the processor elsewhere.
 
+The Android app in `android/` shows the same page in a WebView, and answers the page's requests from a server inside the app. Its Convert and Clean are a Kotlin port of `src/convert/` and `src/clean/`, and its Speak runs `voxcpm2-cli` built with the Android NDK.
+
 ### Develop
 
 ```sh
 bun install
 bun run models   # downloads the pinned weights into models/, 6.5 GB
-bun run voxcpm   # builds voxcpm2-cli for macOS, Windows and Linux into vendor/; Linux builds in Docker
+bun run voxcpm   # builds voxcpm2-cli for macOS, Windows, Linux and Android into vendor/; Linux builds in Docker
 bun run dev      # opens the window; add --browser to use the browser instead
 ```
 
@@ -135,15 +145,17 @@ Inworld publishes the Voice Isolator only as PyTorch weights, so its ONNX file i
 bun run bundle                         # dist/windows-x64/simple-audio-converter.exe
 bun run bundle --target darwin-arm64   # dist/darwin-arm64/simple-audio-converter-macos-arm64.zip
 bun run bundle --target linux-x64      # dist/linux-x64/simple-audio-converter-linux-x64.tar.gz
+bun run bundle --target android-arm64  # dist/android-arm64/simple-audio-converter-android-arm64.apk
 ```
 
-Each bundle is one executable that carries VoxCPM2's command and ONNX Runtime inside it, and no models. Attach the three files to the GitHub release as they are.
+Each bundle is one file that carries VoxCPM2's command and ONNX Runtime inside it, and no models. Attach the four files to the GitHub release as they are.
 
 - The Windows executable gets `assets/icon.ico`.
 - The macOS executable goes into `Simple Audio Converter.app` with `assets/icon.icns`, signed ad hoc, since Apple silicon runs no unsigned code. It is built from Bun's release build, which runs on older macOS than a Bun built locally.
 - The Linux executable is packed in a tar archive, so it stays executable after the download.
+- The Android app needs the Android SDK and NDK, with `ANDROID_HOME` set when they are not in `~/Library/Android/sdk`. It is signed with the release key that `SIGNING_KEYSTORE` names, whose password is in the file `SIGNING_PASSWORD_FILE` names. Android installs an update only when it is signed with the same key.
 
-`bun run icon` draws all three icon files again from `assets/icon.svg`.
+`bun run icon` draws the icons for every system again from `assets/icon.svg`.
 
 On first start:
 

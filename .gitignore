@@ -6,3 +6,8 @@
 /out/
 .DS_Store
 *.bun-build
+/android/.gradle/
+/android/.kotlin/
+/android/build/
+/android/app/build/
+/android/local.properties

@@ -13,9 +13,13 @@ const repo = join(import.meta.dir, "..");
 const RT_ICON = 3;
 const RT_GROUP_ICON = 14;
 const { values } = parseArgs({ options: { target: { type: "string", default: "windows-x64" } } });
+if (values.target === "android-arm64") {
+  await import("./bundle-android.ts");
+  process.exit(0);
+}
 const name = values.target as keyof typeof targets;
 const target = targets[name];
-if (!target) fail(`Unknown target ${values.target}. Use ${Object.keys(targets).join(", ")}.`);
+if (!target) fail(`Unknown target ${values.target}. Use ${[...Object.keys(targets), "android-arm64"].join(", ")}.`);
 
 const vendor = join(repo, "vendor", "voxcpm", name);
 const ort = join(repo, "node_modules", "onnxruntime-node", "bin", "napi-v6", ...target.ort);
