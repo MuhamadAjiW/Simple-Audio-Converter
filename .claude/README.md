@@ -17,9 +17,9 @@ A tool that does not read `.claude/` still reaches the rules: the table at the t
 
 | Rule                        | Applies to                                     |
 | --------------------------- | ---------------------------------------------- |
-| [page](rules/page.md)       | `src/page.*`                                   |
-| [server](rules/server.md)   | `src/**/*.ts`                                  |
-| [api](rules/api.md)         | `src/server.ts`, `src/page.ts` and `Server.kt` |
+| [page](rules/page.md)       | `src/web/**`, `src/shared/**`                  |
+| [server](rules/server.md)   | `src/main.ts`, `src/desktop/**`, `src/server/**`, `src/jobs/**` |
+| [api](rules/api.md)         | `src/server/server.ts`, `src/shared/api.ts`, `src/web/**/*.ts` and `Server.kt` |
 | [android](rules/android.md) | `android/**`                                   |
 
 A rule holds what a check cannot see. It says what the reader is editing, then the few things that matter there.

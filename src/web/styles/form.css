@@ -1,0 +1,162 @@
+/* Each input sits in its own card, with the button floating below them. */
+.job:not(.card) {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.job:not(.card) > .actions {
+  padding: 4px 4px 0 8px;
+  border-top: 0;
+}
+.slot {
+  padding: 14px 22px 16px;
+}
+.label {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 18px;
+}
+.label span:last-child {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 22px 18px;
+  border-top: 1px solid var(--border);
+}
+.hint {
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.button,
+.run,
+.decline,
+.accept {
+  display: inline-flex;
+  height: 40px;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+  padding: 0 16px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    opacity var(--duration-fast) var(--ease-out),
+    transform var(--duration-fast) var(--ease-spring);
+}
+.button svg {
+  width: 18px;
+  height: 18px;
+}
+/* Links drawn as buttons keep the button's colour, not the browser's link blue. */
+a.button {
+  color: var(--text);
+}
+a.icon-button {
+  color: var(--text-muted);
+}
+.button:hover,
+.decline:hover {
+  background: var(--fill);
+}
+.button.quiet {
+  border-color: transparent;
+  background: var(--fill);
+}
+.button.quiet:hover {
+  background: var(--fill-strong);
+}
+.run,
+.accept {
+  padding: 0 22px;
+  border-color: transparent;
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font-weight: 500;
+}
+.run:hover:not(:disabled),
+.accept:hover {
+  background: var(--accent-hover);
+  transform: scale(1.03);
+}
+.run:active:not(:disabled),
+.accept:active,
+.button:active {
+  transform: scale(0.96);
+}
+.run:disabled {
+  opacity: 0.45;
+}
+.run.cancel {
+  padding: 0 16px;
+  background: var(--fill);
+  color: var(--text);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+.run.cancel:hover {
+  background: var(--fill-strong);
+}
+.icon-button {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--text-muted);
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    transform var(--duration-fast) var(--ease-spring);
+}
+.icon-button:hover {
+  background: var(--fill);
+  color: var(--text);
+}
+.icon-button:active {
+  transform: scale(0.92);
+}
+.icon-button svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* A slot with no sound yet takes a file, a drop or a recording. */
+.drop {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 13px;
+  border: 1.5px dashed var(--fill-strong);
+  border-radius: var(--radius-card);
+  background: var(--fill);
+  transition:
+    border-color var(--duration-fast) var(--ease-out),
+    background-color var(--duration-fast) var(--ease-out);
+}
+.drop.over {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 8%, var(--fill));
+}
+.drop .hint {
+  margin-left: auto;
+  padding-right: 6px;
+}

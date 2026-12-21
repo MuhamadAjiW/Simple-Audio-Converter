@@ -12,7 +12,7 @@ You review one change to Simple Audio Converter. You did not write it. You repor
 3. Look for:
    - A defect: wrong output, a crash, a race, a leak, a file left behind, or a path that only works in development.
    - An `/api` change made on one server and not the other, or a field the page reads that one server leaves out.
-   - A crossed boundary: Node in the page, a path not from `src/paths.ts`, a network request the README's **Offline** line doesn't allow.
+   - A crossed boundary: Node in the page, a path not from `src/desktop/paths.ts`, a network request the README's **Offline** line doesn't allow.
    - A claim in the PR body, a comment or the README that the code doesn't do.
    - A change a user would notice with no README change.
 4. Confirm each finding by reading the code, or by running a command when one settles it.

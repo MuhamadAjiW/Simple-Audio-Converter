@@ -36,11 +36,24 @@
   },
   "overrides": [
     {
-      "includes": ["src/page.ts"],
+      "includes": ["src/web/**", "src/shared/**"],
       "linter": {
         "rules": {
           "correctness": {
             "noNodejsModules": "error"
+          },
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["**/server/**", "**/desktop/**", "**/jobs/**"],
+                    "message": "Browser code reaches the app only through /api. Put code both sides run in src/shared/."
+                  }
+                ]
+              }
+            }
           }
         }
       }

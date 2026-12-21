@@ -1,0 +1,163 @@
+/* The result of a job, and the job while it runs. */
+.outcome:empty {
+  display: none;
+}
+.result {
+  padding: 18px 22px 20px;
+}
+.result-head {
+  display: flex;
+  min-height: 40px;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.result-head strong {
+  font-weight: 600;
+}
+.result-head {
+  flex-wrap: wrap;
+  row-gap: 8px;
+}
+.result-head .hint {
+  white-space: nowrap;
+}
+.result-head .tools {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+.steps {
+  display: flex;
+  gap: 4px;
+  margin-top: 14px;
+}
+.steps span {
+  height: 6px;
+  flex: 1;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--fill-strong);
+}
+.steps span::before {
+  display: block;
+  width: var(--fill, 0%);
+  height: 100%;
+  background: var(--accent);
+  content: "";
+  transition: width var(--duration-slow) var(--ease-out);
+}
+.now {
+  margin: 12px 0 0;
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 18px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.now q {
+  margin-left: 8px;
+  color: var(--text);
+}
+.failed {
+  margin: 0;
+  padding: 16px 22px;
+  color: var(--error);
+  white-space: pre-wrap;
+}
+.segments {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--fill);
+}
+.segments button {
+  height: 30px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--text-muted);
+  font-size: 13px;
+  transition:
+    background-color var(--duration-base) var(--ease-out),
+    color var(--duration-base) var(--ease-out),
+    box-shadow var(--duration-base) var(--ease-out);
+}
+.segments button.on {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-raised);
+}
+.lanes {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+}
+.lanes .wave {
+  height: 34px;
+  flex: none;
+  opacity: 0.4;
+  transition: opacity var(--duration-base) var(--ease-out);
+}
+.lanes .wave.on {
+  opacity: 1;
+}
+.lane-names {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.lane-names small {
+  display: flex;
+  height: 34px;
+  align-items: center;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+/* This session's earlier results. */
+.earlier h2 {
+  margin: 4px 12px 6px;
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 18px;
+}
+.row {
+  display: flex;
+  height: 48px;
+  align-items: center;
+  gap: 12px;
+  padding: 0 8px 0 6px;
+  border-radius: var(--radius-row);
+  transition: background-color var(--duration-fast) var(--ease-out);
+}
+.row:hover {
+  background: var(--fill);
+}
+.row .name {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.row .wave {
+  width: 120px;
+  height: 20px;
+  flex: none;
+}
+.row .bars > span {
+  transition: none;
+}
+.row .play {
+  color: var(--accent);
+}

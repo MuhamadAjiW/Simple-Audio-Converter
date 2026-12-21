@@ -1,0 +1,30 @@
+/* The license, once, before the app. */
+/* Zoom scales viewport units too, so a height from the viewport divides by it. */
+.terms {
+  height: calc(100dvh / var(--zoom) - 76px);
+}
+.terms .card {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  overflow: hidden;
+}
+.terms .segments {
+  align-self: flex-start;
+  margin: 16px 22px 0;
+}
+.terms .text {
+  min-height: 0;
+  flex: 1;
+  margin: 14px 0 0;
+  padding: 4px max(22px, calc((100% - 77ch) / 2 - 16px)) 16px;
+  scrollbar-gutter: stable both-edges;
+  overflow: auto;
+  color: var(--text-muted);
+  font: 12px / 18px var(--font-mono);
+  white-space: pre-wrap;
+}
+.terms .actions {
+  justify-content: flex-end;
+}
