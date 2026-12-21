@@ -39,7 +39,10 @@ function renderSheet() {
   }
   for (const group of sheet.querySelectorAll<HTMLElement>(".segments[data-key]")) {
     const value = state.settings[group.dataset.key as keyof Settings];
-    for (const button of group.querySelectorAll<HTMLElement>("button")) button.classList.toggle("on", button.dataset.value === value);
+    for (const button of group.querySelectorAll<HTMLElement>("button")) {
+      button.classList.toggle("on", button.dataset.value === value);
+      button.setAttribute("aria-pressed", String(button.dataset.value === value));
+    }
   }
   const description = $<HTMLInputElement>(document, 'input[name="description"]');
   if (description !== document.activeElement) description.value = state.settings.description;

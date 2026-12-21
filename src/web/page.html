@@ -74,7 +74,7 @@
       <div class="field"><label class="name" for="seed">Seed</label><div class="seed"><input id="seed" type="number" data-key="seed" min="0" step="1" /><button type="button" class="button quiet new-seed">New</button></div></div>
       <label class="field"><span class="name">Pause between paragraphs <b></b></span><input type="range" data-key="pause" /></label>
       <div class="field"><span class="name">Run on</span><div class="segments" data-key="device"><button type="button" data-value="auto">Auto</button><button type="button" data-value="gpu">GPU</button><button type="button" data-value="cpu">CPU</button></div></div>
-      <div class="foot"><span>Saved on this computer</span><button type="button" class="text-button reset">Reset</button></div>
+      <div class="foot"><span>Saved on this device</span><button type="button" class="text-button reset">Reset</button></div>
     </aside>
 
     <main>
@@ -127,8 +127,8 @@
         <h1>Before you start</h1>
         <div class="card">
           <div class="segments" role="tablist">
-            <button type="button" role="tab" data-text="license" class="on">License</button>
-            <button type="button" role="tab" data-text="notice">Notices</button>
+            <button type="button" role="tab" data-text="license" class="on" aria-selected="true">License</button>
+            <button type="button" role="tab" data-text="notice" aria-selected="false">Notices</button>
           </div>
           <!-- biome-ignore lint/a11y/noNoninteractiveTabindex: a keyboard scrolls the license text only once it can take focus. -->
           <pre class="text" tabindex="0"></pre>

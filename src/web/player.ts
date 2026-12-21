@@ -202,7 +202,7 @@ export class Compare {
     this.el = h("div", "player big", this.toggle, ...names, lanes, this.time);
 
     this.switcher = h("div", "segments");
-    this.switcher.setAttribute("role", "tablist");
+    this.switcher.setAttribute("role", "group");
     tracks.forEach(({ label }, index) => {
       const button = h("button", "", label);
       button.type = "button";
@@ -247,7 +247,10 @@ export class Compare {
         void to.play();
       }
     }
-    for (const [at, button] of [...this.switcher.children].entries()) button.classList.toggle("on", at === index);
+    for (const [at, button] of [...this.switcher.children].entries()) {
+      button.classList.toggle("on", at === index);
+      button.setAttribute("aria-pressed", String(at === index));
+    }
     for (const [at, wave] of this.waves.entries()) wave.classList.toggle("on", at === index);
     this.paint();
     this.onChoose(this.tracks[index]!);
