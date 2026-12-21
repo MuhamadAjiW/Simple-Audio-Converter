@@ -18,7 +18,7 @@ test("speech settings are saved and come back after a restart, until Reset", asy
   await page.getByRole("button", { name: "Speech settings" }).click();
   await expect(sheet.getByLabel("Seed")).toHaveValue("1234");
   await expect(sheet).toContainText("20 steps");
-  await expect(sheet.getByRole("button", { name: "Description only" })).toHaveClass(/on/);
+  await expect(sheet.getByRole("button", { name: "Description only" })).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByPlaceholder("Describe the voice, such as calm and slow")).toHaveValue("calm and slow");
 
   const reset = saved();
@@ -26,7 +26,7 @@ test("speech settings are saved and come back after a restart, until Reset", asy
   await reset;
   await expect(sheet.getByLabel("Seed")).toHaveValue("42");
   await expect(sheet).toContainText("10 steps");
-  await expect(sheet.getByRole("button", { name: "Sample" })).toHaveClass(/on/);
+  await expect(sheet.getByRole("button", { name: "Sample" })).toHaveAttribute("aria-pressed", "true");
 });
 
 test("the page opened last comes back after a reload", async ({ app, page }) => {

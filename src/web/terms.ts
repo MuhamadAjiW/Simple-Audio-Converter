@@ -18,7 +18,10 @@ export function fillTerms() {
   const pick = (which: "license" | "notice") => {
     text.textContent = state.terms[which];
     text.scrollTop = 0;
-    for (const tab of tabs) tab.classList.toggle("on", tab.dataset.text === which);
+    for (const tab of tabs) {
+      tab.classList.toggle("on", tab.dataset.text === which);
+      tab.setAttribute("aria-selected", String(tab.dataset.text === which));
+    }
   };
   for (const tab of tabs) tab.onclick = () => pick(tab.dataset.text as "license" | "notice");
   pick("license");

@@ -4,7 +4,10 @@ test("a first start shows the license, downloads the models and opens Speak", as
   await app.start();
   await expect(page.getByRole("heading", { name: "Before you start" })).toBeVisible();
   await expect(page.locator(".terms .text")).toContainText("Apache License");
+  await expect(page.getByRole("tab", { name: "License" })).toHaveAttribute("aria-selected", "true");
   await page.getByRole("tab", { name: "Notices" }).click();
+  await expect(page.getByRole("tab", { name: "Notices" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tab", { name: "License" })).toHaveAttribute("aria-selected", "false");
   await expect(page.locator(".terms .text")).toContainText("ships with the third-party software and models listed below");
 
   await accept(page);
