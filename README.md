@@ -47,6 +47,16 @@ Drop in a recording or a video and get three tracks back: the original audio, th
 - **Your GPU, if you have one.** On Windows, every page uses an NVIDIA, AMD or Intel graphics card when it can. On macOS, Speak uses the Apple GPU, on Linux, any Vulkan graphics card, and on Android, a Qualcomm Adreno GPU through OpenCL. Everything else runs on the processor.
 - **Free and open source,** under the Apache License 2.0.
 
+## Use it responsibly
+
+Speak and Convert can make a recording sound like a real person. Use only voices you have the right to use.
+
+- Clone or convert a person's voice only with their permission, or use your own.
+- Don't use the app to impersonate anyone, to deceive or defraud, to harass, or to make audio that passes for something a real person said.
+- Say that audio is synthetic when you share it, and follow the laws where you live. Some of them require such audio to be labeled.
+
+You are responsible for what you make with the app. It comes without warranty, and its authors accept no liability for how it is used, as the Apache License 2.0 states.
+
 ## Get started
 
 Download the file for your system from the [latest release](https://github.com/MuhamadAjiW/Simple-Audio-Converter/releases/latest):
