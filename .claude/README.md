@@ -48,7 +48,7 @@ An agent reviews work it did not write. It reports and changes nothing.
 
 | Hook                                 | Runs                        | Does                                                                             |
 | ------------------------------------ | --------------------------- | -------------------------------------------------------------------------------- |
-| [rule-gate.ts](hooks/rule-gate.ts)   | Before a write or a command | Refuses a commit that skips the Git hooks, a merge, and a dependency without an exact pin |
+| [rule-gate.ts](hooks/rule-gate.ts)   | Before a write or a command | Refuses a commit that skips the Git hooks, a merge, a push to `main`, and a dependency without an exact pin |
 | [edit-check.ts](hooks/edit-check.ts) | After each edit             | Runs the checks that cover the edited file and reports a failure                 |
 
 Both exit 0 on an error of their own, so a broken hook cannot stop work. A gate catches a habit; it is not a security boundary.
