@@ -1,5 +1,5 @@
 import { existsSync, renameSync } from "node:fs";
-import { homedir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
 // A compiled executable runs its bundled modules from Bun's virtual file system.
@@ -80,3 +80,9 @@ export const modelsDir = compiled || test ? join(localDir(), "models") : join(ro
 
 /** Where a downloaded update waits until it is installed. */
 export const updateDir = join(localDir(), "update");
+
+/** Where a job or a download keeps files it deletes afterwards. */
+export const tempDir = tmpdir();
+
+/** What an update replaces: the app bundle on macOS, otherwise the executable. */
+export const appPath = /^(.*\.app)\/Contents\/MacOS\//.exec(process.execPath)?.[1] ?? process.execPath;

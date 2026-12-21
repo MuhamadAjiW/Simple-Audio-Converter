@@ -1,6 +1,6 @@
 import { dlopen, FFIType, ptr } from "bun:ffi";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { tempDir } from "./paths.ts";
 
 // ONNX Runtime and the window's library link against these, and Windows does not ship them.
 const libraries = ["vcruntime140.dll", "vcruntime140_1.dll", "msvcp140.dll", "msvcp140_1.dll", "msvcp140_atomic_wait.dll"];
@@ -54,7 +54,7 @@ export async function ensureRuntime() {
   try {
     const response = await fetch(installer);
     if (!response.ok) throw new Error(`The download answered ${response.status}`);
-    const path = join(tmpdir(), "vc_redist.x64.exe");
+    const path = join(tempDir, "vc_redist.x64.exe");
     await Bun.write(path, response);
     // The installer's own window shows Microsoft's license terms for the person to accept.
     const code = await Bun.spawn([path, "/install", "/norestart"]).exited;

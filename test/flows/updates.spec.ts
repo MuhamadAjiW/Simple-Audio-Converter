@@ -67,3 +67,15 @@ test("a lost connection to GitHub asks to check the internet", async ({ host, pa
   await page.getByRole("button", { name: "Check for updates" }).click();
   await expect(page.locator(".help .update")).toContainText("Couldn't reach GitHub. Check the internet connection.");
 });
+
+test("an answer from GitHub that isn't a list of releases is shown as unreadable", async ({ host, page }) => {
+  host.answer("/releases", { body: JSON.stringify({ message: "Moved" }), type: "application/json" });
+  await page.getByRole("button", { name: "Check for updates" }).click();
+  await expect(page.locator(".help .update")).toContainText("GitHub sent an answer the app can't read. Try again later.");
+});
+
+test("a release with missing fields is skipped, and the others are still offered", async ({ host, page }) => {
+  github(host, [{ tag_name: "v99.9.0", prerelease: false }, release("99.1.0", "## What's new\n- Faster")]);
+  await page.getByRole("button", { name: "Check for updates" }).click();
+  await expect(page.locator(".help .update")).toContainText("Version 99.1.0 is available");
+});

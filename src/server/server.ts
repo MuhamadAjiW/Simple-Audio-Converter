@@ -8,7 +8,7 @@ import { parseSettings, type Settings } from "../shared/settings.ts";
 import page from "../web/page.html";
 import { setup, start } from "./setup.ts";
 import { accept, accepted, terms } from "./terms.ts";
-import { cancel, check, install, startDownload, update } from "./update.ts";
+import { cancel, check, install, repo, startDownload, update } from "./update.ts";
 
 const port = 47860;
 
@@ -48,8 +48,8 @@ async function loadSettings() {
 }
 
 /** The pages the help popup opens in the browser, and no others. */
-const repo = "https://github.com/MuhamadAjiW/Simple-Audio-Converter";
-const links: Record<string, string> = { issue: `${repo}/issues/new`, repo };
+const site = `https://github.com/${repo}`;
+const links: Record<string, string> = { issue: `${site}/issues/new`, repo: site };
 
 async function convert(form: FormData): Promise<Upload> {
   return { kind: "convert", source: await wav(form, "source"), voice: await wav(form, "voice") };
