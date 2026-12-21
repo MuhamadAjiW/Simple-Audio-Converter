@@ -145,27 +145,37 @@ class Jobs(private val models: File, private val programs: File, private val scr
             "--threads", max(1, Runtime.getRuntime().availableProcessors() / 2).toString(),
             File(models, "voxcpm2/base.gguf").path,
             File(models, "voxcpm2/acoustic.gguf").path,
-            // The phone build carries no GPU backend.
-            "--cpu",
         )
-        val watch = SpeakWatch(paragraphs, settings.pause, progress)
-        val builder = ProcessBuilder(argv).directory(tmp).redirectErrorStream(true)
-        builder.environment()["LD_LIBRARY_PATH"] = programs.path
-        val process = builder.start()
-        started(process)
-        if (cancelled.get()) process.destroy()
-        val tail = ArrayDeque<String>()
-        process.inputStream.bufferedReader().useLines { lines ->
-            for (line in lines) {
-                if (line.isBlank() || watch.read(line)) continue
-                tail.addLast(line)
-                if (tail.size > 12) tail.removeFirst()
-            }
+        val launches = when (settings.device) {
+            "cpu" -> listOf(argv + "--cpu")
+            "gpu" -> listOf(argv + "--no-cpu-retry")
+            // The command retries a failed GPU run itself; this covers a driver that kills the process.
+            else -> listOf(argv, argv + "--cpu")
         }
-        val code = process.waitFor()
-        if (cancelled.get()) return Outcome.Cancelled
-        if (code != 0) return Outcome.Failed(tail.joinToString("\n").ifBlank { "Stopped with exit code $code" })
-        return Outcome.Done(out.readBytes(), progress.device, watch.marks())
+        val watch = SpeakWatch(paragraphs, settings.pause, progress)
+        var failure = ""
+        for (launch in launches) {
+            if (cancelled.get()) return Outcome.Cancelled
+            val builder = ProcessBuilder(launch).directory(tmp).redirectErrorStream(true)
+            // The phone's own libOpenCL.so lives in /vendor/lib64.
+            builder.environment()["LD_LIBRARY_PATH"] = "${programs.path}:/vendor/lib64"
+            val process = builder.start()
+            started(process)
+            if (cancelled.get()) process.destroy()
+            val tail = ArrayDeque<String>()
+            process.inputStream.bufferedReader().useLines { lines ->
+                for (line in lines) {
+                    if (line.isBlank() || watch.read(line)) continue
+                    tail.addLast(line)
+                    if (tail.size > 12) tail.removeFirst()
+                }
+            }
+            val code = process.waitFor()
+            if (cancelled.get()) return Outcome.Cancelled
+            if (code == 0) return Outcome.Done(out.readBytes(), progress.device, watch.marks())
+            failure = tail.joinToString("\n").ifBlank { "Stopped with exit code $code" }
+        }
+        return Outcome.Failed(failure)
     }
 
     // JavaScript's String(2) is "2", not "2.0".
@@ -184,6 +194,7 @@ private class SpeakWatch(private val paragraphs: List<List<String>>, private val
     // The parts that open a paragraph after the first, which the command delays by a pause.
     private val opens = mutableSetOf<Int>()
     private val lengths = mutableListOf<Double>()
+    private val apis = mapOf("GPUOpenCL" to "OpenCL")
 
     init {
         var first = 0
@@ -196,9 +207,24 @@ private class SpeakWatch(private val paragraphs: List<List<String>>, private val
     }
 
     fun read(line: String): Boolean {
+        val backend = Regex("^\\s*Backend:\\s+(GPU|CPU)").find(line)
+        // A GPU run that failed starts again on the CPU, from the first part.
+        if (backend != null) {
+            lengths.clear()
+            progress.device = if (backend.groupValues[1] == "CPU") "CPU" else null
+            progress.done = 0.0
+            progress.now = parts.firstOrNull()
+            return false
+        }
+        val gpu = Regex("using device (\\S+) \\((.+?)\\)").find(line)
+        if (gpu != null) {
+            val id = gpu.groupValues[1].replace(Regex("\\d+$"), "")
+            progress.device = "${gpu.groupValues[2]} · ${apis[id] ?: id}"
+            return false
+        }
         val part = Regex("^Part: .*?([\\d.]+)s\\s*$").find(line) ?: return false
         lengths.add(part.groupValues[1].toDouble())
-        progress.device = "CPU"
+        if (progress.device == null) progress.device = "CPU"
         progress.done = lengths.size.toDouble()
         progress.now = parts.getOrNull(lengths.size)
         return true
