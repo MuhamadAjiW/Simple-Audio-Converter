@@ -7,7 +7,7 @@ description: Publish a new version of the app to GitHub Releases with all four f
 
 Publish only when the repository's owner asks for it. A release reaches everyone who presses **Check for updates**.
 
-1. On an up-to-date `main`, set `version` in `package.json` to the new `x.y.z`. Android's `versionCode` follows from it. Open and merge that change as a pull request.
+1. On an up-to-date `main`, set `version` in `package.json` to the new `x.y.z`. Android's `versionCode` follows from it. Open that change as a pull request, and wait for the maintainer to merge it.
 2. Build the four files, as the README's [Ship](../../../README.md#ship) section lists, on a Mac with `vendor/` built by `bun run voxcpm`. The Android file needs `SIGNING_KEYSTORE` and `SIGNING_PASSWORD_FILE`; never print the password.
 3. Smoke-test each file: open it from a scratch folder and reach the first screen. Under Wine for Windows when no PC is at hand, and on an emulator for Android.
 4. Write the release notes. They start with `## What's new` and a bullet list in plain words for the person using the app. The app shows those bullets, newest release first.

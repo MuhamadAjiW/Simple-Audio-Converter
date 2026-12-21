@@ -183,6 +183,10 @@ On first start:
 - The app downloads the pinned models into the `models` folder beside it, one file at a time, and checks each file's hash. A download that was closed or failed carries on from where it stopped.
 - Settings and the license choice stay in the settings folder, which is `%APPDATA%\Simple Audio Converter\` on Windows. [Where it keeps its files](#where-it-keeps-its-files) lists both folders for each system.
 
+## Contributing
+
+Bug reports, ideas and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) says how.
+
 ## License
 
 Apache License 2.0, in [`LICENSE`](LICENSE). The models and the software the app ships with keep their own licenses, listed in [`NOTICE`](NOTICE).

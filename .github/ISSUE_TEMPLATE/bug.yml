@@ -1,0 +1,82 @@
+name: Bug report
+description: Something doesn't work as the README says it should.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for reporting. Search the open issues first, in case it is already there.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you saw, including any message the app showed.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open Convert
+        2. Add a 2-minute WAV file as the source
+        3. Press Convert
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: dropdown
+    id: page
+    attributes:
+      label: Where
+      options:
+        - Speak
+        - Convert
+        - Clean
+        - First start or model download
+        - Updates
+        - Somewhere else
+    validations:
+      required: true
+  - type: dropdown
+    id: system
+    attributes:
+      label: System
+      options:
+        - Windows 11
+        - Windows 10
+        - macOS
+        - Linux
+        - Android
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: App version
+      description: The help popup, the ? button, shows it.
+      placeholder: "1.0.0"
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device
+      description: The processor or graphics card the job ran on, as the page shows it, and how much memory the computer or phone has.
+      placeholder: "GPU · DirectML, 16 GB"
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: Any output from the terminal or from `adb logcat`. Remove personal paths first.
+      render: text
+  - type: checkboxes
+    id: consent
+    attributes:
+      label: Recordings
+      options:
+        - label: Any recording attached here is of me, or of someone who agreed to share it.
+          required: true
