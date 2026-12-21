@@ -23,7 +23,7 @@
   src: url("../fonts/instrument-serif-latin-400-normal.woff2") format("woff2");
 }
 
-/* Travail's tokens: one paper colour, depth from hairlines and shadows. */
+/* The tokens: one paper colour, depth from hairlines and shadows. */
 :root {
   color-scheme: light dark;
   --bg: light-dark(#faf8f3, #151916);

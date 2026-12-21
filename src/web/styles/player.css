@@ -1,4 +1,4 @@
-/* Travail's player: a round toggle, the waveform as the position slider, and the time. */
+/* The player: a round toggle, the waveform as the position slider, and the time. */
 .player {
   display: flex;
   align-items: center;

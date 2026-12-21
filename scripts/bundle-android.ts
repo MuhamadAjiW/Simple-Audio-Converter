@@ -10,10 +10,18 @@ const vendor = join(repo, "vendor", "voxcpm", "android-arm64");
 const sdk = process.env.ANDROID_HOME ?? join(homedir(), "Library", "Android", "sdk");
 const keystore = process.env.SIGNING_KEYSTORE;
 const password = process.env.SIGNING_PASSWORD_FILE;
+const debugKey = join(homedir(), ".android", "debug.keystore");
+// Without the release key, a test build is signed with Android's debug key; Android won't install it over a release.
+const signing =
+  keystore && password ? ["--ks", keystore, "--ks-pass", `file:${password}`] : ["--ks", debugKey, "--ks-pass", "pass:android"];
 
 if (!existsSync(join(vendor, "voxcpm2-cli")))
   fail("vendor/voxcpm/android-arm64/ is empty. Run scripts/build-voxcpm.sh android-arm64 first.");
-if (!keystore || !password) fail("Set SIGNING_KEYSTORE to the release keystore and SIGNING_PASSWORD_FILE to a file holding its password.");
+if (!(keystore && password) && !existsSync(debugKey)) {
+  fail(
+    "Set SIGNING_KEYSTORE and SIGNING_PASSWORD_FILE for the release key, or build any app once in Android Studio to make its debug key.",
+  );
+}
 
 rmSync(generated, { recursive: true, force: true });
 const assets = join(generated, "assets");
@@ -34,10 +42,10 @@ const unsigned = join(android, "app", "build", "outputs", "apk", "release", "app
 const tools = readdirSync(join(sdk, "build-tools")).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
 const apksigner = join(sdk, "build-tools", tools.at(-1) ?? "", "apksigner");
 const out = join(repo, "dist", "android-arm64");
-const apk = join(out, "simple-audio-converter-android-arm64.apk");
+const apk = join(out, `simple-audio-converter-android-arm64${keystore && password ? "" : "-debug"}.apk`);
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
-run([apksigner, "sign", "--ks", keystore, "--ks-pass", `file:${password}`, "--out", apk, unsigned], repo);
+run([apksigner, "sign", ...signing, "--out", apk, unsigned], repo);
 rmSync(`${apk}.idsig`, { force: true });
 console.log(`Bundled ${apk}, ${Math.round(statSync(apk).size / 1e6)} MB`);
 

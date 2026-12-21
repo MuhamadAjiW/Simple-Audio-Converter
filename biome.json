@@ -53,6 +53,15 @@
                   }
                 ]
               }
+            },
+            "noRestrictedGlobals": {
+              "level": "error",
+              "options": {
+                "deniedGlobals": {
+                  "Bun": "The page runs in a web view. Reach the app through /api.",
+                  "process": "The page runs in a web view. Reach the app through /api."
+                }
+              }
             }
           }
         }
