@@ -181,7 +181,7 @@
     border-left: 1px solid var(--border);
   }
   h1 {
-    font-size: 32px;
+    font-size: var(--title-m);
     line-height: 38px;
   }
   .terms {

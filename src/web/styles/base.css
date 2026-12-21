@@ -55,6 +55,16 @@
   --font-ui: "Instrument Sans", "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Microsoft YaHei", sans-serif;
   --font-serif: "Instrument Serif", Georgia, serif;
   --font-mono: "Cascadia Mono", Consolas, ui-monospace, Menlo, monospace;
+  --text-xs: 12px;
+  --text-s: 13px;
+  --text-m: 14px;
+  --text-body: 15px;
+  --text-l: 16px;
+  --text-xl: 22px;
+  --title-s: 26px;
+  --title-m: 32px;
+  --title-l: 40px;
+  --backdrop: rgb(0 0 0 / 0.4);
   --zoom: 1;
   zoom: var(--zoom);
 }
@@ -78,7 +88,7 @@ body {
 body {
   background: var(--bg);
   color: var(--text);
-  font: 15px / 22px var(--font-ui);
+  font: var(--text-body) / 22px var(--font-ui);
   -webkit-font-smoothing: antialiased;
   transition:
     background-color var(--duration-base) var(--ease-out),

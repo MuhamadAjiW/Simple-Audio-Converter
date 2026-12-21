@@ -54,7 +54,7 @@
   margin: 12px 0 0;
   overflow: hidden;
   color: var(--text-muted);
-  font-size: 13px;
+  font-size: var(--text-s);
   line-height: 18px;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -82,7 +82,7 @@
   border-radius: 999px;
   background: none;
   color: var(--text-muted);
-  font-size: 13px;
+  font-size: var(--text-s);
   transition:
     background-color var(--duration-base) var(--ease-out),
     color var(--duration-base) var(--ease-out),
@@ -120,14 +120,14 @@
   height: 34px;
   align-items: center;
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: var(--text-xs);
 }
 
 /* This session's earlier results. */
 .earlier h2 {
   margin: 4px 12px 6px;
   color: var(--text-muted);
-  font-size: 13px;
+  font-size: var(--text-s);
   font-weight: 400;
   line-height: 18px;
 }

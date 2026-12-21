@@ -4,6 +4,7 @@
 | --------------------------------------------------- | ---------------------------------------------------------- |
 | Run, build or bundle the app                        | [README.md](README.md#build-from-source)                   |
 | Change the page                                     | [Page rule](.claude/rules/page.md)                         |
+| Change how the page looks or moves                  | [Design guide](docs/design.md)                             |
 | Change the desktop server or its workers            | [Server rule](.claude/rules/server.md)                     |
 | Change an `/api` route or its JSON                  | [API rule](.claude/rules/api.md)                           |
 | Change the Android app                              | [Android rule](.claude/rules/android.md)                   |

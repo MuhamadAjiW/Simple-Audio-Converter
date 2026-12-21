@@ -21,7 +21,7 @@ main {
 }
 h1 {
   margin: 0;
-  font: 400 40px / 46px var(--font-serif);
+  font: 400 var(--title-l) / 46px var(--font-serif);
   letter-spacing: -0.01em;
 }
 .device {
@@ -35,7 +35,7 @@ h1 {
   border-radius: 999px;
   background: var(--fill);
   color: var(--text-muted);
-  font-size: 13px;
+  font-size: var(--text-s);
   line-height: 18px;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -76,7 +76,7 @@ h1 {
   resize: none;
   background: none;
   field-sizing: content;
-  font-size: 16px;
+  font-size: var(--text-l);
   line-height: 26px;
 }
 .editor textarea::placeholder {
@@ -88,6 +88,6 @@ h1 {
   justify-content: space-between;
   padding: 0 0 12px;
   color: var(--text-muted);
-  font-size: 13px;
+  font-size: var(--text-s);
   line-height: 18px;
 }

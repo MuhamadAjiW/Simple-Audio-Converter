@@ -214,9 +214,12 @@ export class Job {
     moving.forEach((el, index) => {
       const shift = (before[index] ?? 0) - el.getBoundingClientRect().top;
       if (Math.abs(shift) < 1) return;
+      const tokens = getComputedStyle(document.documentElement);
+      // The bundler may write 360ms as .36s.
+      const time = tokens.getPropertyValue("--duration-slow").trim();
       el.animate([{ transform: `translateY(${shift}px)` }, { transform: "none" }], {
-        duration: 360,
-        easing: "cubic-bezier(0.2, 0.8, 0.2, 1)",
+        duration: Number.parseFloat(time) * (time.endsWith("ms") ? 1 : 1000),
+        easing: tokens.getPropertyValue("--ease-out").trim(),
       });
     });
   }

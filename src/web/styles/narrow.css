@@ -1,10 +1,3 @@
-@keyframes slide-in {
-  from {
-    opacity: 0;
-    transform: translateX(24px);
-  }
-}
-
 /* A narrow window raises the sheet from the bottom, over the page. */
 @media (max-width: 720px) {
   .style {
