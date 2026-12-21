@@ -214,9 +214,10 @@ export class Job {
     moving.forEach((el, index) => {
       const shift = (before[index] ?? 0) - el.getBoundingClientRect().top;
       if (Math.abs(shift) < 1) return;
+      const tokens = getComputedStyle(document.documentElement);
       el.animate([{ transform: `translateY(${shift}px)` }, { transform: "none" }], {
-        duration: 360,
-        easing: "cubic-bezier(0.2, 0.8, 0.2, 1)",
+        duration: Number.parseFloat(tokens.getPropertyValue("--duration-slow")),
+        easing: tokens.getPropertyValue("--ease-out").trim(),
       });
     });
   }

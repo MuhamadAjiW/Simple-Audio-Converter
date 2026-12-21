@@ -19,7 +19,7 @@ main:has(> .setup:not([hidden])) {
 .setup .lead {
   margin: -6px 4px 0;
   color: var(--text-muted);
-  font-size: 14px;
+  font-size: var(--text-m);
 }
 .setup .total {
   padding: 20px 22px 18px;
@@ -37,7 +37,7 @@ main:has(> .setup:not([hidden])) {
 }
 .setup .line span {
   color: var(--text-muted);
-  font-size: 13px;
+  font-size: var(--text-s);
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
@@ -81,12 +81,12 @@ main:has(> .setup:not([hidden])) {
 }
 .setup .item small {
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: var(--text-xs);
   line-height: 16px;
 }
 .setup .item .size {
   color: var(--text-muted);
-  font-size: 13px;
+  font-size: var(--text-s);
   font-variant-numeric: tabular-nums;
   text-align: right;
   white-space: nowrap;
@@ -131,13 +131,9 @@ main:has(> .setup:not([hidden])) {
   border-radius: var(--radius-control);
   background: color-mix(in srgb, var(--error) 10%, transparent);
   color: var(--error);
-  font-size: 13px;
+  font-size: var(--text-s);
 }
-@keyframes pop {
-  from {
-    transform: scale(0.6);
-  }
-}
+
 @media (max-width: 720px) {
   main:has(> .setup:not([hidden])) {
     padding: 20px 16px;

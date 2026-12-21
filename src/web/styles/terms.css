@@ -22,7 +22,7 @@
   scrollbar-gutter: stable both-edges;
   overflow: auto;
   color: var(--text-muted);
-  font: 12px / 18px var(--font-mono);
+  font: var(--text-xs) / 18px var(--font-mono);
   white-space: pre-wrap;
 }
 .terms .actions {
