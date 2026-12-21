@@ -124,9 +124,30 @@ build_linux() {
   install_to linux-x64 "$root/$dir/bin"
 }
 
+# The Khronos loader is built only to link against; the phone's own libOpenCL.so runs the GPU.
+opencl_loader() {
+  local ndk=$1 ver=2026.05.29 dir=$work/opencl
+  mkdir -p "$dir"
+  for repo in OpenCL-Headers OpenCL-ICD-Loader; do
+    [ -d "$dir/$repo-$ver" ] || curl -fsSL "https://github.com/KhronosGroup/$repo/archive/refs/tags/v$ver.tar.gz" | tar -xz -C "$dir"
+  done
+  cmake -S "$dir/OpenCL-ICD-Loader-$ver" -B "$dir/loader" -G Ninja -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_TOOLCHAIN_FILE="$ndk/build/cmake/android.toolchain.cmake" \
+    -DANDROID_ABI=arm64-v8a \
+    -DANDROID_PLATFORM=android-29 \
+    -DOPENCL_ICD_LOADER_HEADERS_DIR="$dir/OpenCL-Headers-$ver" \
+    -DBUILD_TESTING=OFF > /dev/null
+  cmake --build "$dir/loader" -j 4 > /dev/null
+  opencl_headers=$dir/OpenCL-Headers-$ver
+  opencl_lib=$dir/loader/libOpenCL.so
+}
+
 # Each CPU variant is a library ggml picks from at start, by what the phone's processor supports.
+# The OpenCL backend loads only where the phone has libOpenCL.so, and only Adreno GPUs pass its check.
 build_android() {
   local dir=$work/android-arm64 ndk=${ANDROID_NDK_HOME:-$(ls -d "$HOME"/Library/Android/sdk/ndk/* | sort -V | tail -1)}
+  local opencl_headers opencl_lib
+  opencl_loader "$ndk"
   cmake -S "$src" -B "$dir" "${common[@]}" \
     -DCMAKE_TOOLCHAIN_FILE="$ndk/build/cmake/android.toolchain.cmake" \
     -DANDROID_ABI=arm64-v8a \
@@ -136,13 +157,16 @@ build_android() {
     -DGGML_BACKEND_DL=ON \
     -DGGML_CPU_ALL_VARIANTS=ON \
     -DGGML_OPENMP=OFF \
+    -DGGML_OPENCL=ON \
+    -DOpenCL_INCLUDE_DIR="$opencl_headers" \
+    -DOpenCL_LIBRARY="$opencl_lib" \
     -DCMAKE_SHARED_LINKER_FLAGS=-s \
     -DCMAKE_MODULE_LINKER_FLAGS=-s \
     -DCMAKE_EXE_LINKER_FLAGS=-s
   local variants
   variants=$(ninja -C "$dir" -t targets all | grep -o '^ggml-cpu-android[^:]*' | sort -u)
   # Four jobs keep the compilers' memory in check.
-  cmake --build "$dir" -j 4 --target voxcpm2-cli $variants
+  cmake --build "$dir" -j 4 --target voxcpm2-cli ggml-opencl $variants
   install_to android-arm64 "$dir/bin"
   cp "$ndk"/toolchains/llvm/prebuilt/*/sysroot/usr/lib/aarch64-linux-android/libc++_shared.so "$root/vendor/voxcpm/android-arm64/"
 }

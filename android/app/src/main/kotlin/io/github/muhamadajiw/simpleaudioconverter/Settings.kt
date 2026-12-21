@@ -2,7 +2,7 @@ package io.github.muhamadajiw.simpleaudioconverter
 
 import org.json.JSONObject
 
-/** How Speak reads text, as the settings sheet edits it. The phone reads on its processor whatever `device` says. */
+/** How Speak reads text, as the settings sheet edits it. */
 data class Settings(
     val voice: String = "sample",
     val description: String = "",
