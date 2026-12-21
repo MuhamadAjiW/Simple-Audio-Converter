@@ -91,6 +91,18 @@ function job(parse: (form: FormData) => Promise<Upload>) {
   };
 }
 
+/** Whether a request came from this app's own page: sent to this address, and from no other site. */
+function trusted(request: Request): boolean {
+  const hosts = [`127.0.0.1:${server.port}`, `localhost:${server.port}`];
+  const origin = request.headers.get("origin");
+  return hosts.includes(request.headers.get("host") ?? "") && (origin === null || hosts.some((host) => origin === `http://${host}`));
+}
+
+// A page on another site, or a name pointed at this address, can't drive the app.
+function own<R extends Request>(handler: (request: R) => Response | Promise<Response>) {
+  return (request: R) => (trusted(request) ? handler(request) : new Response("Only the app's own page can use this", { status: 403 }));
+}
+
 function serve(port: number) {
   return Bun.serve({
     hostname: "127.0.0.1",
@@ -99,55 +111,55 @@ function serve(port: number) {
     development: !compiled,
     routes: {
       "/": page,
-      "/api/speak": { POST: job(speak) },
-      "/api/convert": { POST: job(convert) },
-      "/api/clean": { POST: job(clean) },
-      "/api/progress": { GET: () => Response.json(progress()) },
+      "/api/speak": { POST: own(job(speak)) },
+      "/api/convert": { POST: own(job(convert)) },
+      "/api/clean": { POST: own(job(clean)) },
+      "/api/progress": { GET: own(() => Response.json(progress())) },
       "/api/setup": {
-        GET: async () => Response.json(await setup()),
-        POST: async () => {
+        GET: own(async () => Response.json(await setup())),
+        POST: own(async () => {
           if (!(await accepted())) return new Response("Accept the license first", { status: 403 });
           start();
           return new Response(null, { status: 204 });
-        },
+        }),
       },
       "/api/settings": {
-        GET: async () => Response.json(await loadSettings()),
-        PUT: async (request) => {
+        GET: own(async () => Response.json(await loadSettings())),
+        PUT: own(async (request) => {
           const settings = parseSettings(await request.json().catch(() => null));
           await mkdir(dataDir(), { recursive: true });
           await Bun.write(settingsFile(), JSON.stringify(settings, null, 2));
           return Response.json(settings);
-        },
+        }),
       },
       "/api/open/:link": {
-        POST: (request) => {
+        POST: own((request) => {
           const url = links[request.params.link];
           if (!url) return new Response("Unknown link", { status: 404 });
           openExternal(url);
           return new Response(null, { status: 204 });
-        },
+        }),
       },
-      "/api/update": { GET: () => Response.json(update()) },
-      "/api/update/check": { POST: async () => Response.json(await check()) },
-      "/api/update/download": { POST: async () => Response.json(await startDownload()) },
-      "/api/update/cancel": { POST: () => Response.json(cancel()) },
+      "/api/update": { GET: own(() => Response.json(update())) },
+      "/api/update/check": { POST: own(async () => Response.json(await check())) },
+      "/api/update/download": { POST: own(async () => Response.json(await startDownload())) },
+      "/api/update/cancel": { POST: own(() => Response.json(cancel())) },
       // After a 204 the page quits this app, and the new one has already started.
       "/api/update/install": {
-        POST: async () => ((await install()) ? new Response(null, { status: 204 }) : Response.json(update())),
+        POST: own(async () => ((await install()) ? new Response(null, { status: 204 }) : Response.json(update()))),
       },
       "/api/terms": {
-        GET: async () => Response.json({ accepted: await accepted(), ...terms }),
-        POST: async () => {
+        GET: own(async () => Response.json({ accepted: await accepted(), ...terms })),
+        POST: own(async () => {
           await accept();
           return new Response(null, { status: 204 });
-        },
+        }),
       },
       "/api/quit": {
-        POST: () => {
+        POST: own(() => {
           parent.postMessage({ kind: "exit" });
           return new Response(null, { status: 204 });
-        },
+        }),
       },
     },
   });

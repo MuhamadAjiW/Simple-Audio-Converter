@@ -20,6 +20,8 @@ export const modelPath = (model: FakeModel) => `/models/${model.path}`;
 export type App = {
   models: FakeModel[];
   data: string;
+  /** The address the app's page is served from, once started. */
+  url(): string;
   start(): Promise<void>;
   restart(): Promise<void>;
   /** Starts the app, accepts the license and waits for the models to download. */
@@ -60,6 +62,7 @@ export const test = base.extend<{ host: Host; app: App }>({
     const models = fakeModels();
     for (const model of models) host.answer(modelPath(model), { body: model.bytes });
     let child: ChildProcess | null = null;
+    let url = "";
     const start = async () => {
       const pinned = models.map((model) => ({
         path: model.path,
@@ -74,7 +77,8 @@ export const test = base.extend<{ host: Host; app: App }>({
         SIMPLE_AUDIO_CONVERTER_RELEASES: `${host.url}/releases`,
       });
       child = launched.child;
-      await page.goto(launched.url);
+      url = launched.url;
+      await page.goto(url);
     };
     const stop = async () => {
       if (!child) return;
@@ -84,6 +88,7 @@ export const test = base.extend<{ host: Host; app: App }>({
     await use({
       models,
       data,
+      url: () => url,
       start,
       restart: async () => {
         await stop();

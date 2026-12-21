@@ -20,6 +20,7 @@ paths:
 You are editing one side of `/api`. The page calls it, and two servers answer it: `src/server/server.ts` on the desktop and `Server.kt` on Android. `src/shared/api.ts` holds the types of its answers.
 
 - A new route, a removed route, a renamed field or a changed status code changes both servers and the page in the same pull request.
+- Both servers answer `/api` only to the app's own page: a `Host` of `127.0.0.1` or `localhost` on the app's port, and no `Origin` from another site. Wrap a new desktop handler in `own()`; Android checks in `handle()`.
 - A field the page reads is present in both servers' answers, with the same name and the same type.
 - A behaviour one platform lacks still answers on that platform, in a way the page can show, such as `install: "android"` beside `install: "restart"`.
 - `POST /api/save` exists only on Android. A script that `MainActivity.kt` adds to the page catches its download links and posts the file there, since a WebView does not download a `blob:` link. On the desktop the page's links download as they are.
