@@ -19,36 +19,32 @@
 
 Simple Audio Converter reads text aloud in a chosen voice (Speak, VoxCPM2), says a recording again in another voice (Convert, CosyVoice 3) and splits speech from its background (Clean, Inworld Voice Isolator). Everything runs on the person's device.
 
-- **Desktop** is one Bun executable for Windows, macOS and Linux. It shows `src/page.html` in a native window and serves `/api` on `127.0.0.1:47860` from a worker thread. The same executable runs again as the ONNX worker for Convert and Clean, and Speak runs the bundled `voxcpm2-cli`.
+- **Desktop** is one Bun executable for Windows, macOS and Linux. It shows `src/web/page.html` in a native window and serves `/api` on `127.0.0.1:47860` from a worker thread. The same executable runs again as the ONNX worker for Convert and Clean, and Speak runs the bundled `voxcpm2-cli`.
 - **Android** is a Kotlin app. A WebView shows the same page, and `Server.kt` serves the same `/api` on the same port.
 - The README is the user's manual. A change a user can notice updates it in the same pull request.
 
 ## Structure
 
-| Path                                       | Holds                                                            |
-| ------------------------------------------ | ---------------------------------------------------------------- |
-| `src/main.ts`                              | The entry point: the app, or a worker when run as one            |
-| `src/app.ts`                               | The window, with the server on a worker                          |
-| `src/server.ts`                            | The desktop `/api`                                               |
-| `src/page.html`, `page.ts`, `page.css`     | The page both platforms show                                     |
-| `src/runner.ts`, `jobs.ts`, `child.ts`     | One job at a time, each in its own process                       |
-| `src/speak.ts`, `text.ts`                  | Speak: the text cut into parts, and the `voxcpm2-cli` run        |
-| `src/convert/`, `src/clean/`               | Convert and Clean on ONNX Runtime                                |
-| `src/models.json`, `models.ts`, `setup.ts` | The pinned models, their download and the setup screen           |
-| `src/update.ts`                            | Checking for, downloading and installing an update               |
-| `src/paths.ts`                             | Every folder the app reads or writes                             |
-| `android/`                                 | The Android app; `core/` holds its Convert, Clean and audio code |
-| `scripts/`                                 | Bundles, the VoxCPM2 build, the model fetch and the checks       |
-| `types/`                                   | Declarations for imports TypeScript cannot type itself           |
-| `test/flows/`                              | The flow suite                                                   |
-| `test/support/`                            | The app and the fake internet hosts that the flows run           |
+| Path            | Holds                                                                                                                                   |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/main.ts`   | The entry point: the app, or a job's worker when run as one                                                                             |
+| `src/desktop/`  | The window, opening links, the Windows runtime check, unpacking the bundled tools, and `paths.ts`, every folder the app reads or writes |
+| `src/server/`   | The desktop `/api` in `server.ts`, the license, the pinned models and their download, and updates                                       |
+| `src/jobs/`     | One job at a time, each in its own process: Speak's `voxcpm2-cli` run, and Convert and Clean on ONNX Runtime                            |
+| `src/shared/`   | Code the page and the server both run: WAV audio, Speak's settings and text, and the types of `/api`'s answers                          |
+| `src/web/`      | The page both platforms show: `page.html`, its script and its styles                                                                    |
+| `android/`      | The Android app; `core/` holds its Convert, Clean and audio code                                                                        |
+| `scripts/`      | Bundles, the VoxCPM2 build, the model fetch and the checks                                                                              |
+| `types/`        | Declarations for imports TypeScript cannot type itself                                                                                  |
+| `test/flows/`   | The flow suite                                                                                                                          |
+| `test/support/` | The app and the fake internet hosts that the flows run                                                                                  |
 
 ## Boundaries
 
-- The page is browser code. It reaches the server only through `/api`, and Biome refuses a Node module in it.
-- Two servers implement `/api`: `src/server.ts` and `android/.../Server.kt`. A route, a field or a status code changes in both in the same pull request.
-- Models are pinned in `src/models.json` by address, SHA-256 and size, and both platforms read that file.
-- Every path the desktop app touches comes from `src/paths.ts`.
+- `src/web/` and `src/shared/` are browser code. The page reaches the server only through `/api`. Biome refuses a Node module in either, and an import from `src/server/`, `src/desktop/` or `src/jobs/`.
+- Two servers implement `/api`: `src/server/server.ts` and `android/.../Server.kt`. A route, a field or a status code changes in both in the same pull request.
+- Models are pinned in `src/server/models.json` by address, SHA-256 and size, and both platforms read that file.
+- Every path the desktop app touches comes from `src/desktop/paths.ts`.
 - The app works offline. It reaches the network only to download models on first start, to fetch Microsoft's Visual C++ installer on Windows, and to check for updates when asked. Any other request needs a reason in the pull request and a change to the README's **Offline** line.
 - Keep signing keys, passwords, tokens, personal paths and real recordings out of tracked files.
 

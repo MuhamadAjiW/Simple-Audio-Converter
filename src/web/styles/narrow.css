@@ -1,0 +1,33 @@
+@keyframes slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+
+/* A narrow window raises the sheet from the bottom, over the page. */
+@media (max-width: 720px) {
+  .style {
+    margin: 0 -16px;
+    padding: 10px 16px 12px;
+  }
+  .sheet {
+    top: auto;
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    width: auto;
+    max-height: 80dvh;
+    animation-name: rise;
+  }
+  :root:has(.sheet:not([hidden])) main {
+    padding-right: 16px;
+  }
+  .help-button {
+    bottom: 16px;
+    left: 16px;
+  }
+  .help {
+    inset: auto auto 76px 16px;
+  }
+}

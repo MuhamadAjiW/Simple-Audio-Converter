@@ -1,0 +1,93 @@
+/* One reading column beside the rail. */
+main {
+  min-height: 100%;
+  padding: 28px 40px 48px 112px;
+}
+.view,
+.terms {
+  display: flex;
+  max-width: 720px;
+  flex-direction: column;
+  gap: 16px;
+  margin: 0 auto;
+  animation: view-in var(--duration-base) var(--ease-out);
+}
+.head {
+  display: flex;
+  min-height: 46px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+h1 {
+  margin: 0;
+  font: 400 40px / 46px var(--font-serif);
+  letter-spacing: -0.01em;
+}
+.device {
+  display: inline-flex;
+  max-width: 60%;
+  height: 28px;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--fill);
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 18px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  animation: fade var(--duration-base) var(--ease-out);
+}
+.device::before {
+  width: 7px;
+  height: 7px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--accent);
+  content: "";
+}
+
+.card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+  box-shadow: var(--shadow-panel);
+}
+.rise {
+  animation: rise var(--duration-slow) var(--ease-out) both;
+}
+.editor {
+  padding: 18px 22px 0;
+}
+.editor textarea {
+  display: block;
+  width: 100%;
+  /* The rest of Speak takes about 450px, so the box stops before it pushes the button off the window. */
+  --text-max: max(52px, calc(100dvh / var(--zoom) - 450px));
+  min-height: min(104px, var(--text-max));
+  max-height: var(--text-max);
+  padding: 2px 0 14px;
+  border: 0;
+  outline: none;
+  overflow-x: hidden;
+  resize: none;
+  background: none;
+  field-sizing: content;
+  font-size: 16px;
+  line-height: 26px;
+}
+.editor textarea::placeholder {
+  color: var(--text-muted);
+  opacity: 0.8;
+}
+.counts {
+  display: flex;
+  justify-content: space-between;
+  padding: 0 0 12px;
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 18px;
+}

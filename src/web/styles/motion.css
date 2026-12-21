@@ -1,0 +1,9 @@
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before {
+    /* biome-ignore lint/complexity/noImportantStyles: reduced motion wins over every animation. */
+    animation: none !important;
+    /* biome-ignore lint/complexity/noImportantStyles: reduced motion wins over every transition. */
+    transition: none !important;
+  }
+}

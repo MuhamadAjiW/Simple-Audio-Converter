@@ -47,7 +47,7 @@ const build = Bun.spawnSync(
     `--target=${target.bun}`,
     "--asset-naming=[dir]/[name].[ext]",
     "src/main.ts",
-    "src/server.ts",
+    "src/server/server.ts",
     ...carried,
     "--outfile",
     exe,

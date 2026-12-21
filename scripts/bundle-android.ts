@@ -17,10 +17,10 @@ if (!keystore || !password) fail("Set SIGNING_KEYSTORE to the release keystore a
 
 rmSync(generated, { recursive: true, force: true });
 const assets = join(generated, "assets");
-run(["bun", "build", "src/page.html", "--outdir", join(assets, "web"), "--minify"], repo);
+run(["bun", "build", "src/web/page.html", "--outdir", join(assets, "web"), "--minify"], repo);
 cpSync(join(repo, "LICENSE"), join(assets, "LICENSE"));
 cpSync(join(repo, "NOTICE"), join(assets, "NOTICE"));
-cpSync(join(repo, "src", "models.json"), join(assets, "models.json"));
+cpSync(join(repo, "src", "server", "models.json"), join(assets, "models.json"));
 
 // Android installs only files named lib*.so from the APK, so the command travels as one.
 const libs = join(generated, "jniLibs", "arm64-v8a");

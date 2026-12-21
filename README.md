@@ -140,7 +140,7 @@ Every model and library the app uses is listed with its license in [`NOTICE`](NO
 
 The app is TypeScript on [Bun](https://bun.com). The window is the system's web view: WebView2 on Windows, WebKit on macOS and WebKitGTK on Linux. Speak runs VoxCPM2 through `voxcpm2-cli` from llama.cpp-omni, on Vulkan, Metal, OpenCL or the processor. Convert and Clean run on ONNX Runtime, on DirectML on Windows and on the processor elsewhere.
 
-The Android app in `android/` shows the same page in a WebView, and answers the page's requests from a server inside the app. Its Convert and Clean are a Kotlin port of `src/convert/` and `src/clean/`, and its Speak runs `voxcpm2-cli` built with the Android NDK. Its OpenCL backend uses the phone's own `libOpenCL.so`, and a run it cannot finish starts again on the processor.
+The Android app in `android/` shows the same page in a WebView, and answers the page's requests from a server inside the app. Its Convert and Clean are a Kotlin port of `src/jobs/convert/` and `src/jobs/clean/`, and its Speak runs `voxcpm2-cli` built with the Android NDK. Its OpenCL backend uses the phone's own `libOpenCL.so`, and a run it cannot finish starts again on the processor.
 
 ### Develop
 

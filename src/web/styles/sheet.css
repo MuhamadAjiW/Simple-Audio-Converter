@@ -1,0 +1,154 @@
+/* The voice description, under the text it shapes. */
+.style {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 10px;
+  margin: 0 -22px;
+  padding: 10px 22px 12px;
+  border-top: 1px solid var(--border);
+  cursor: text;
+}
+.chip {
+  display: inline-flex;
+  height: 26px;
+  flex-shrink: 0;
+  align-items: center;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: var(--fill);
+  color: var(--text-muted);
+  font-size: 13px;
+}
+.style input {
+  min-width: 0;
+  flex: 1;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--text);
+  font: inherit;
+}
+.style input::placeholder {
+  color: var(--text-muted);
+  opacity: 0.8;
+}
+.actions .go {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+}
+.gear {
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+.gear.on {
+  background: var(--fill);
+  color: var(--text);
+}
+
+/* The settings sheet floats at the right, and the page makes room for it. */
+.sheet {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  bottom: 16px;
+  z-index: 3;
+  display: flex;
+  width: 360px;
+  flex-direction: column;
+  gap: 16px;
+  padding: 18px 20px 16px;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+  box-shadow: var(--shadow-panel);
+  animation: slide-in var(--duration-slow) var(--ease-out);
+}
+main {
+  transition: padding var(--duration-slow) var(--ease-out);
+}
+:root:has(.sheet:not([hidden])) main {
+  padding-right: 400px;
+}
+.sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: -4px;
+}
+.sheet h2,
+.help h2 {
+  margin: 0;
+  font: 400 26px / 32px var(--font-serif);
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.field .name {
+  display: flex;
+  justify-content: space-between;
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 18px;
+}
+.field .name b {
+  color: var(--text);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.field .segments {
+  display: flex;
+}
+.field .segments button {
+  flex: 1;
+}
+.field input[type="range"] {
+  width: 100%;
+  margin: 0;
+  accent-color: var(--accent);
+}
+.seed {
+  display: flex;
+  gap: 8px;
+}
+.seed input {
+  min-width: 0;
+  flex: 1;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--fill);
+  color: var(--text);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+.sheet .foot,
+.help .foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: auto;
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 16px;
+}
+.text-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  font-size: 12px;
+  text-decoration: underline;
+}
+.text-button:hover {
+  color: var(--text);
+}

@@ -1,0 +1,90 @@
+/* The changes since this version, over the page. */
+.news {
+  width: min(520px, calc(100vw - 40px));
+  max-height: min(640px, calc(100dvh / var(--zoom) - 80px));
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--shadow-panel);
+  color: var(--text);
+}
+.news[open] {
+  display: flex;
+  flex-direction: column;
+  animation: rise var(--duration-base) var(--ease-out);
+}
+.news::backdrop {
+  background: rgb(0 0 0 / 0.4);
+}
+.news-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 14px 0 22px;
+}
+.news-head h2 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+}
+.news-since {
+  margin: 2px 22px 12px;
+  color: var(--text-muted);
+  font-size: 14px;
+}
+.news-list {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  overflow: auto;
+  padding: 0 22px 16px;
+}
+.news-list h3 {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  margin: 0 0 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.news-list:focus {
+  outline: none;
+}
+.news-list h3:last-child {
+  margin-bottom: 0;
+}
+.news-list h3 small {
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+.news-list ul {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin: 0;
+  padding-left: 18px;
+  font-size: 14px;
+  line-height: 20px;
+}
+.news-list li::marker {
+  color: var(--text-muted);
+}
+.news-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 22px 16px;
+  border-top: 1px solid var(--border);
+}
+.news-foot small {
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(1turn);
+  }
+}

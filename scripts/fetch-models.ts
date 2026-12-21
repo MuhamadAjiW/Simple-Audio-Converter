@@ -1,4 +1,4 @@
-import { fetchModel, models, placed } from "../src/models.ts";
+import { fetchModel, models, placed } from "../src/server/models.ts";
 
 for (const model of models) {
   if (await placed(model)) continue;

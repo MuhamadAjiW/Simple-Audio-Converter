@@ -1,0 +1,131 @@
+/* Help and credits sit in their own bubble at the bottom left. */
+.help-button {
+  position: fixed;
+  bottom: 22px;
+  left: 20px;
+  z-index: 2;
+  display: grid;
+  width: 48px;
+  height: 48px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: var(--shadow-raised);
+  color: var(--text-muted);
+  animation: fade var(--duration-slow) var(--ease-out);
+  transition:
+    color var(--duration-fast) var(--ease-out),
+    transform var(--duration-fast) var(--ease-spring);
+}
+.help-button:hover,
+:root:has(.help:popover-open) .help-button {
+  color: var(--text);
+}
+.help-button:active {
+  transform: scale(0.92);
+}
+.help {
+  position: fixed;
+  inset: auto auto 82px 20px;
+  width: min(380px, calc(100vw - 40px));
+  max-height: calc(100dvh / var(--zoom) - 110px);
+  margin: 0;
+  padding: 20px 22px 14px;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--shadow-panel);
+  color: var(--text);
+}
+.help:popover-open {
+  animation: rise var(--duration-base) var(--ease-out);
+}
+.help .lead {
+  margin: 4px 0 14px;
+  color: var(--text-muted);
+  font-size: 14px;
+  line-height: 20px;
+}
+.links {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 14px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--fill);
+  color: var(--text);
+  font-size: 14px;
+  text-align: left;
+  transition: background-color var(--duration-fast) var(--ease-out);
+}
+.link:hover {
+  background: var(--fill-strong);
+}
+.link.primary {
+  background: var(--accent);
+  color: var(--accent-contrast);
+}
+.link.primary:hover {
+  background: var(--accent-hover);
+}
+.link svg {
+  width: 18px;
+  height: 18px;
+}
+.link small {
+  margin-left: auto;
+  opacity: 0.75;
+  font-size: 12px;
+}
+.help h3 {
+  margin: 0 0 8px;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.credits {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
+}
+.credits li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+  line-height: 18px;
+}
+.credits li span:last-child {
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.help .foot {
+  margin: 0 -22px;
+  padding: 12px 22px 0;
+  border-top: 1px solid var(--border);
+}
+
+/* Read again from the help popup, the license has only a way back. */
+.terms .done,
+.terms.reading .decline,
+.terms.reading .accept:not(.done) {
+  display: none;
+}
+.terms.reading .done {
+  display: inline-flex;
+}
