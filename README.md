@@ -97,7 +97,7 @@ Then pick a page from the bar on the left, or at the bottom on a phone, and go. 
 
 ### Updates
 
-**Check for updates** asks GitHub for the latest release. When a newer one exists, **Download** fetches it and checks it against GitHub's SHA-256 hash of the file. Then **Restart** swaps it in for the app you run and opens it again. On macOS the app must be in a folder you can write to, such as Applications. On Android, **Install** opens Android's update prompt; the first time, Android asks you to allow this app to install apps.
+**Check for updates** asks GitHub for its releases. When a newer one exists, **What's new** lists the changes in every release since yours, and **Download** fetches it and checks it against GitHub's SHA-256 hash of the file. Then **Restart** swaps it in for the app you run and opens it again. On macOS the app must be in a folder you can write to, such as Applications. On Android, **Install** opens Android's update prompt; the first time, Android asks you to allow this app to install apps.
 
 ### What you need
 
@@ -152,7 +152,7 @@ bun run bundle --target linux-x64      # dist/linux-x64/simple-audio-converter-l
 bun run bundle --target android-arm64  # dist/android-arm64/simple-audio-converter-android-arm64.apk
 ```
 
-Each bundle is one file that carries VoxCPM2's command and ONNX Runtime inside it, and no models. Attach the four files to the GitHub release as they are.
+Each bundle is one file that carries VoxCPM2's command and ONNX Runtime inside it, and no models. Attach the four files to the GitHub release as they are. Start the release notes with a `## What's new` heading and a bullet list; the app shows those bullets as plain text, and shows no **What's new** link when no newer release has them.
 
 - The Windows executable gets `assets/icon.ico`.
 - The macOS executable goes into `Simple Audio Converter.app` with `assets/icon.icns`, signed ad hoc, since Apple silicon runs no unsigned code. It is built from Bun's release build, which runs on older macOS than a Bun built locally.

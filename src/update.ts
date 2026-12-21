@@ -6,7 +6,7 @@ import { download } from "./models.ts";
 import { compiled, updateDir } from "./paths.ts";
 
 const repo = "MuhamadAjiW/Simple-Audio-Converter";
-const latest = `https://api.github.com/repos/${repo}/releases/latest`;
+const releases = `https://api.github.com/repos/${repo}/releases?per_page=100`;
 const asset = (
   { win32: "simple-audio-converter.exe", darwin: "simple-audio-converter-macos-arm64.zip" } as Record<string, string>
 )[process.platform] ?? "simple-audio-converter-linux-x64.tar.gz";
@@ -22,21 +22,22 @@ export type UpdateState =
   | { phase: "failed"; message: string };
 
 /** A newer release's file for this system, pinned by GitHub's hash of it. */
-type Release = { version: string; notes: string; url: string; size: number; sha256: string };
+type Release = { version: string; url: string; size: number; sha256: string };
+
+/** A release newer than this app, with its notes as written on GitHub. */
+type Change = { version: string; date: string; notes: string };
 
 /** A reason the app gives as it is, unlike a failed connection. */
 class Refusal extends Error {}
 
 let state: UpdateState = { phase: "idle" };
 let release: Release | null = null;
+let changes: Change[] = [];
 let downloading: AbortController | null = null;
 
 export function update() {
-  return { current: version, install: "restart", state };
+  return { current: version, install: "restart", state, changes };
 }
-
-/** The release page of the update on offer, which the help popup opens. */
-export const notes = () => release?.notes ?? null;
 
 /** Whether version `a` comes after `b`, both as `1.2.3`. */
 function newer(a: string, b: string): boolean {
@@ -52,32 +53,39 @@ function target(): string {
   return /^(.*\.app)\/Contents\/MacOS\//.exec(process.execPath)?.[1] ?? process.execPath;
 }
 
-/** Asks GitHub for the latest release, and offers it when it is newer than this app. */
+/** Asks GitHub for its releases, and offers the newest when it is newer than this app. */
 export async function check() {
   if (state.phase === "downloading") return update();
   state = { phase: "checking" };
   try {
-    const response = await fetch(latest, {
+    const response = await fetch(releases, {
       headers: { accept: "application/vnd.github+json", "user-agent": "simple-audio-converter" },
       signal: AbortSignal.timeout(15_000),
     });
     if (!response.ok) throw new Refusal(`GitHub answered ${response.status}. Try again later.`);
-    const body = (await response.json()) as {
+    const all = (await response.json()) as {
       tag_name: string;
-      html_url: string;
+      prerelease: boolean;
+      published_at: string;
+      body: string | null;
       assets: { name: string; size: number; digest?: string; browser_download_url: string }[];
-    };
-    const tag = /^v?(\d+\.\d+\.\d+)$/.exec(body.tag_name)?.[1];
-    if (!tag || !newer(tag, version)) {
+    }[];
+    const later = all
+      .map((each) => ({ ...each, version: /^v?(\d+\.\d+\.\d+)$/.exec(each.tag_name)?.[1] ?? "" }))
+      .filter((each) => each.version && !each.prerelease && newer(each.version, version))
+      .sort((a, b) => (newer(a.version, b.version) ? -1 : 1));
+    const newest = later[0];
+    if (!newest) {
       state = { phase: "latest" };
       return update();
     }
-    const file = body.assets.find(({ name }) => name === asset);
+    const file = newest.assets.find(({ name }) => name === asset);
     const sha256 = /^sha256:([0-9a-f]{64})$/.exec(file?.digest ?? "")?.[1];
-    if (!file || !sha256) throw new Refusal(`Version ${tag} has no file for this system yet.`);
-    release = { version: tag, notes: body.html_url, url: file.browser_download_url, size: file.size, sha256 };
+    if (!file || !sha256) throw new Refusal(`Version ${newest.version} has no file for this system yet.`);
+    release = { version: newest.version, url: file.browser_download_url, size: file.size, sha256 };
+    changes = later.map((each) => ({ version: each.version, date: each.published_at, notes: each.body ?? "" }));
     const have = await Bun.file(fileOf(release)).exists();
-    state = have ? { phase: "ready", version: tag } : { phase: "available", version: tag, size: file.size };
+    state = have ? { phase: "ready", version: newest.version } : { phase: "available", version: newest.version, size: file.size };
   } catch (error) {
     const message = error instanceof Refusal ? error.message : "Couldn't reach GitHub. Check the internet connection.";
     state = { phase: "failed", message };

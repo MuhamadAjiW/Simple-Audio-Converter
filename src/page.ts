@@ -1109,7 +1109,40 @@ type UpdateState =
   | { phase: "downloading"; version: string; size: number; received: number }
   | { phase: "ready"; version: string }
   | { phase: "failed"; message: string };
-type UpdateInfo = { current: string; install: "restart" | "android"; state: UpdateState };
+type UpdateInfo = {
+  current: string;
+  install: "restart" | "android";
+  state: UpdateState;
+  changes: { version: string; date: string; notes: string }[];
+};
+
+/** The bullets under a release's `## What's new` heading, as plain text. */
+function whatsNew(notes: string): string[] {
+  const items: string[] = [];
+  let inside = false;
+  for (const line of notes.split(/\r?\n/)) {
+    const heading = /^#{1,6}\s+(.*)$/.exec(line);
+    if (heading) {
+      if (inside) break;
+      inside = /^what['’]s new$/i.test(heading[1]?.trim() ?? "");
+    } else if (inside) {
+      const bullet = /^\s*(?:[-*+]|\d+[.)])\s+(.*)$/.exec(line);
+      if (bullet) items.push(bullet[1] ?? "");
+      else if (line.trim() && items.length) items[items.length - 1] += ` ${line.trim()}`;
+    }
+  }
+  return items
+    .map((item) =>
+      item
+        .replace(/<[^>]*>/g, "")
+        .replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
+        .replace(/`([^`]*)`/g, "$1")
+        .replace(/(\*\*|__|~~)(.+?)\1/g, "$2")
+        .replace(/(?<![\w*])[*_](\S(?:.*?\S)?)[*_](?![\w*])/g, "$1")
+        .trim(),
+    )
+    .filter(Boolean);
+}
 
 /** The version row of the help popup, which checks for, downloads and installs a newer release. */
 function setupUpdate(box: HTMLElement) {
@@ -1126,6 +1159,40 @@ function setupUpdate(box: HTMLElement) {
     const response = await fetch(`/api/update${path}`, { method: path ? "POST" : "GET" }).catch(() => null);
     if (response?.status === 204) return quit();
     if (response?.ok) render(await response.json());
+  };
+  const news = $(document, ".news") as HTMLDialogElement;
+  const help = $(document, ".help");
+  $(news, ".close").onclick = () => news.close();
+  // A modal dialog closes the help popup under it, so closing the dialog brings it back.
+  news.onclose = () => {
+    if (!help.matches(":popover-open")) help.showPopover();
+  };
+  news.onclick = (event) => {
+    if (event.target === news) news.close();
+  };
+  const whatsNewLink = (info: UpdateInfo) => {
+    const listed = info.changes.map((change) => ({ ...change, items: whatsNew(change.notes) }));
+    if (info.state.phase !== "available" || !listed.some(({ items }) => items.length)) return [];
+    const { version, size } = info.state;
+    const show = () => {
+      $(news, ".news-since").textContent = `Since your version, ${info.current}`;
+      $(news, ".news-list").replaceChildren(
+        ...listed.map((change) => {
+          const date = new Date(change.date).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+          const items = change.items.length ? [h("ul", "", ...change.items.map((item) => h("li", "", item)))] : [];
+          return h("section", "", h("h3", "", change.version, h("small", "", date)), ...items);
+        }),
+      );
+      $(news, ".news-foot small").textContent = `Version ${version} · ${megabytes(size)}`;
+      $(news, ".news-foot .pill").onclick = () => {
+        news.close();
+        void call("/download");
+      };
+      news.showModal();
+      $(news, ".news-list").scrollTop = 0;
+    };
+    const label = listed.length > 1 ? `What's new in ${listed.length} versions` : "What's new";
+    return [h("div", "update-row", button("text-button", label, show))];
   };
   const render = (info: UpdateInfo) => {
     const { state } = info;
@@ -1148,7 +1215,7 @@ function setupUpdate(box: HTMLElement) {
             two(h("span", "", h("b", "", `Version ${state.version}`), " is available"), `You have ${info.current} · ${megabytes(state.size)}`),
             button("pill", "Download", () => void call("/download")),
           ),
-          row(button("text-button", "What's new ↗", () => void fetch("/api/open/release", { method: "POST" }))),
+          ...whatsNewLink(info),
         ];
         break;
       case "downloading": {
