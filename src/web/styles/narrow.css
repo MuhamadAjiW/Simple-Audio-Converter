@@ -16,11 +16,22 @@
   :root:has(.sheet:not([hidden])) main {
     padding-right: 16px;
   }
+  /* As tall as the bottom bar: its 40px buttons, 8px padding and 1px border. */
   .help-button {
     bottom: 16px;
     left: 16px;
+    width: 58px;
+    height: 58px;
   }
   .help {
-    inset: auto auto 76px 16px;
+    inset: auto auto 86px 16px;
+  }
+}
+
+/* Centred, the bottom bar would run into the help button, so it starts beside it. */
+@media (max-width: 379.98px) {
+  .rail {
+    left: 82px;
+    translate: none;
   }
 }
