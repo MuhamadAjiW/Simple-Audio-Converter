@@ -1,6 +1,6 @@
 import { type ChildProcess, spawn } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
@@ -100,6 +100,15 @@ export const test = base.extend<{ host: Host; app: App }>({
     await rm(scratch, { recursive: true, force: true });
   },
 });
+
+/** Resolves once the app has written `size` bytes of a model's download to disk, or after 10 seconds. */
+export async function stored(app: App, model: FakeModel, size: number) {
+  const part = join(app.data, "models", `${model.path}.part`);
+  for (let tries = 0; tries < 500; tries++) {
+    if (((await stat(part).catch(() => null))?.size ?? 0) >= size) return;
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  }
+}
 
 export async function accept(page: Page) {
   await page.getByRole("button", { name: "Accept", exact: true }).click();

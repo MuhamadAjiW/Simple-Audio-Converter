@@ -1,8 +1,8 @@
-import { accept, expect, modelPath, test } from "../support/app.ts";
+import { accept, expect, modelPath, stored, test } from "../support/app.ts";
 
 test("a lost connection stops the download, and Retry carries on from where it stopped", async ({ app, host, page }) => {
   const [first, second] = app.models;
-  host.answer(modelPath(second!), { body: second!.bytes, cut: 16 * 1024 });
+  host.answer(modelPath(second!), { body: second!.bytes, cut: 16 * 1024, until: () => stored(app, second!, 16 * 1024) });
   await app.start();
   await accept(page);
 
