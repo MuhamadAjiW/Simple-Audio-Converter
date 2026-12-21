@@ -171,7 +171,7 @@ Each bundle is one file that carries VoxCPM2's command and ONNX Runtime inside i
 - The Windows executable gets `assets/icon.ico`.
 - The macOS executable goes into `Simple Audio Converter.app` with `assets/icon.icns`, signed ad hoc, since Apple silicon runs no unsigned code. It is built from Bun's release build, which runs on older macOS than a Bun built locally.
 - The Linux executable is packed in a tar archive, so it stays executable after the download.
-- The Android app needs the Android SDK and NDK, with `ANDROID_HOME` set when they are not in `~/Library/Android/sdk`. It is signed with the release key that `SIGNING_KEYSTORE` names, whose password is in the file `SIGNING_PASSWORD_FILE` names. Android installs an update only when it is signed with the same key.
+- The Android app needs the Android SDK and NDK, with `ANDROID_HOME` set when they are not in `~/Library/Android/sdk`. It is signed with the release key that `SIGNING_KEYSTORE` names, whose password is in the file `SIGNING_PASSWORD_FILE` names. Android installs an update only when it is signed with the same key. Without those two variables the app is signed with Android's debug key, as `simple-audio-converter-android-arm64-debug.apk`, for testing; it won't install over a release.
 
 `bun run icon` draws the icons for every system again from `assets/icon.svg`.
 

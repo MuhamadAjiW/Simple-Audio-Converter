@@ -13,4 +13,4 @@ You are editing the Android app. It shows the same page as the desktop and has t
 - Kotlin warnings fail the build. `bun run check:android` compiles the app without the native build.
 - Work that takes more than a moment runs off the main thread, and the page polls for its progress.
 - `core/` mirrors `src/jobs/convert/`, `src/jobs/clean/` and `src/shared/audio.ts`. A fix to the numbers on one side is checked against the other.
-- Verify on an emulator or a phone: `bun run bundle --target android-arm64`, then `adb install`.
+- Verify on an emulator or a phone: `bun run bundle --target android-arm64`, then `adb install`. Without the release key it builds a debug-signed APK, which can't replace a release install; uninstall that first.

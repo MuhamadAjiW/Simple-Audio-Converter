@@ -1,5 +1,4 @@
-// PostToolUse hook: runs the checks that cover the edited file and reports a failure back to the agent.
-// Exit 2 shows the failure; any error of its own exits 0, so a broken hook never stops work.
+// PostToolUse hook: exit 2 reports a failed check on the edited file, and an error of its own exits 0 so a broken hook never stops work.
 import { relative } from "node:path";
 
 type Input = { tool_input?: { file_path?: string } };
@@ -10,7 +9,7 @@ try {
   const file = relative(repo, input.tool_input?.file_path ?? "");
   const runs: string[][] = [];
   if (!file.startsWith("..") && /\.(ts|css|html|json|md)$/.test(file) && !file.startsWith("android/")) {
-    runs.push(["bunx", "biome", "check", "--colors=off", file]);
+    runs.push(["bunx", "biome", "check", "--colors=off", "--no-errors-on-unmatched", file]);
   }
   if (/^(\.claude|\.agents)\/|\.md$/.test(file)) runs.push(["bun", "scripts/check-harness.ts"]);
   if (file === "package.json") runs.push(["bun", "scripts/check-deps.ts"]);

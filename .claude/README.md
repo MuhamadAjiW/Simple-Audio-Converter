@@ -60,7 +60,7 @@ Both exit 0 on an error of their own, so a broken hook cannot stop work. A gate 
 | `biome ci .`            | A lint finding or unformatted code in TypeScript, CSS, HTML, JSON or Markdown               |
 | `bun run typecheck`     | A type error in `src/`, `scripts/`, `types/`, `test/` or `.claude/hooks/`                   |
 | `bun run check:deps`    | A dependency without an exact version, or Bun not pinned in `packageManager`                |
-| `bun run check:harness` | A malformed skill, rule or agent, a broken `.claude/skills` link, or a broken Markdown link |
+| `bun run check:harness` | A malformed skill, rule or agent, a rule path that matches no file, a broken `.claude/skills` link, or a Markdown link to a missing file or heading |
 | `bun run check:flows`   | A test outside `test/flows/`, or a flow that sleeps, skips or finds an element by test id   |
 | `bun run check:android` | A Kotlin compile error or warning                                                           |
 
