@@ -1,0 +1,21 @@
+--- a/ggml/src/ggml-opencl/ggml-opencl.cpp
++++ b/ggml/src/ggml-opencl/ggml-opencl.cpp
+@@ -15,6 +15,9 @@
+ 
+ #include <CL/cl.h>
+ 
++// An OpenCL 2.0 driver, such as the Adreno 640's, lacks this 3.0 call; weak, the library still loads there.
++#pragma weak clCreateBufferWithProperties
++
+ #include <inttypes.h>
+ #include <string.h>
+ 
+@@ -7736,7 +7739,7 @@
+ 
+     cl_int err;
+     cl_mem mem = clCreateBuffer(backend_ctx->context, CL_MEM_READ_WRITE, size, NULL, &err);
+-    if (err != CL_SUCCESS && backend_ctx->adreno_use_large_buffer) {
++    if (err != CL_SUCCESS && backend_ctx->adreno_use_large_buffer && clCreateBufferWithProperties != nullptr) {
+         cl_mem_properties props[] = { 0x41A6 /* CL_LARGE_BUFFER_QCOM */, 1, 0 };
+         mem = clCreateBufferWithProperties(backend_ctx->context, props, CL_MEM_READ_WRITE, size, NULL, &err);
+     }
