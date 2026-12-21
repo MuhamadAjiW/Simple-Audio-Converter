@@ -1,7 +1,7 @@
-import type { Subprocess } from "bun";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import type { Subprocess } from "bun";
 import { childTask } from "./child.ts";
 import type { Launch, Progress, Task, Watch } from "./jobs.ts";
 import { root } from "./paths.ts";
@@ -20,10 +20,7 @@ export type Outcome =
   | { kind: "cancelled" }
   | { kind: "failed"; message: string };
 
-type State =
-  | { phase: "idle" }
-  | { phase: "starting" }
-  | { phase: "running"; child: Subprocess; watch: Watch };
+type State = { phase: "idle" } | { phase: "starting" } | { phase: "running"; child: Subprocess; watch: Watch };
 
 let state: State = { phase: "idle" };
 

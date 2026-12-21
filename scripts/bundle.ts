@@ -35,9 +35,7 @@ rmSync(out, { recursive: true, force: true });
 const staged = join(out, "runtime");
 cpSync(vendor, join(staged, "bin"), { recursive: true });
 cpSync(ort, join(staged, "ort"), { recursive: true });
-const carried = ["bin", "ort"].flatMap((folder) =>
-  readdirSync(join(staged, folder)).map((file) => join(staged, folder, file)),
-);
+const carried = ["bin", "ort"].flatMap((folder) => readdirSync(join(staged, folder)).map((file) => join(staged, folder, file)));
 
 // A compile for this machine copies the running Bun, and Homebrew's requires the macOS it was built on.
 const compiler = name === "darwin-arm64" ? officialBun() : process.execPath;
@@ -66,7 +64,7 @@ const release =
   name === "darwin-arm64"
     ? zipApp(exe, join(out, "simple-audio-converter-macos-arm64.zip"))
     : name === "linux-x64"
-      ? tarball(exe, join(out, "simple-audio-converter-linux-x64.tar.gz"))
+      ? tarball(join(out, "simple-audio-converter-linux-x64.tar.gz"))
       : exe;
 console.log(`Bundled ${release}, ${Math.round(statSync(release).size / 1e6)} MB`);
 
@@ -124,7 +122,7 @@ function officialBun(): string {
 }
 
 /** Packs the executable so it keeps its execute permission through the download. */
-function tarball(exe: string, file: string): string {
+function tarball(file: string): string {
   run(["tar", "--no-xattrs", "--no-mac-metadata", "--uid", "0", "--gid", "0", "-czf", file, "-C", out, target.exe]);
   return file;
 }

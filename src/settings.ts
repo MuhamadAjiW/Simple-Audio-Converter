@@ -42,7 +42,12 @@ export function parseSettings(value: unknown): Settings {
   };
   // A line break would split the text file the command reads, and a parenthesis would end the description early.
   const description =
-    typeof input.description === "string" ? input.description.replace(/[\s()]+/g, " ").trim().slice(0, 200) : "";
+    typeof input.description === "string"
+      ? input.description
+          .replace(/[\s()]+/g, " ")
+          .trim()
+          .slice(0, 200)
+      : "";
   const seed = input.seed;
   return {
     voice: input.voice === "description" ? "description" : "sample",

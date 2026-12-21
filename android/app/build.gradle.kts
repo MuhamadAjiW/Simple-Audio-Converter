@@ -43,3 +43,7 @@ android {
 dependencies {
     implementation("com.microsoft.onnxruntime:onnxruntime-android:1.31.1")
 }
+
+kotlin {
+    compilerOptions { allWarningsAsErrors.set(true) }
+}

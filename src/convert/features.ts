@@ -55,7 +55,9 @@ export function voiceMel(samples: Float32Array): Frames {
     rows.push(row);
   });
   const data = new Float32Array(rows.length * 80);
-  rows.forEach((row, frame) => data.set(row, frame * 80));
+  rows.forEach((row, frame) => {
+    data.set(row, frame * 80);
+  });
   return { count: rows.length, width: 80, data };
 }
 

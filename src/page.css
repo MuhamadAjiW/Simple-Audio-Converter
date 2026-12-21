@@ -39,11 +39,9 @@
   --error: light-dark(#a12d2a, #ffb4a8);
   --scroll-thumb: color-mix(in srgb, var(--text) 26%, transparent);
   --shadow-raised:
-    0 1px 2px light-dark(rgb(34 42 37 / 0.05), rgb(0 0 0 / 0.2)),
-    0 4px 14px light-dark(rgb(34 42 37 / 0.08), rgb(0 0 0 / 0.35));
+    0 1px 2px light-dark(rgb(34 42 37 / 0.05), rgb(0 0 0 / 0.2)), 0 4px 14px light-dark(rgb(34 42 37 / 0.08), rgb(0 0 0 / 0.35));
   --shadow-panel:
-    0 0 0 1px light-dark(transparent, rgb(255 255 255 / 0.03)),
-    0 1px 2px light-dark(rgb(34 42 37 / 0.06), rgb(0 0 0 / 0.3)),
+    0 0 0 1px light-dark(transparent, rgb(255 255 255 / 0.03)), 0 1px 2px light-dark(rgb(34 42 37 / 0.06), rgb(0 0 0 / 0.3)),
     0 14px 44px light-dark(rgb(34 42 37 / 0.16), rgb(0 0 0 / 0.5));
   --radius-control: 10px;
   --radius-row: 14px;
@@ -54,9 +52,7 @@
   --duration-slow: 360ms;
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
   --ease-spring: cubic-bezier(0.3, 1.35, 0.5, 1);
-  --font-ui:
-    "Instrument Sans", "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Microsoft YaHei",
-    sans-serif;
+  --font-ui: "Instrument Sans", "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Microsoft YaHei", sans-serif;
   --font-serif: "Instrument Serif", Georgia, serif;
   --font-mono: "Cascadia Mono", Consolas, ui-monospace, Menlo, monospace;
   --zoom: 1;
@@ -82,7 +78,7 @@ body {
 body {
   background: var(--bg);
   color: var(--text);
-  font: 15px/22px var(--font-ui);
+  font: 15px / 22px var(--font-ui);
   -webkit-font-smoothing: antialiased;
   transition:
     background-color var(--duration-base) var(--ease-out),
@@ -104,6 +100,7 @@ button:disabled {
   outline-offset: 2px;
 }
 [hidden] {
+  /* biome-ignore lint/complexity/noImportantStyles: the hidden attribute wins over any display rule. */
   display: none !important;
 }
 svg {
@@ -243,7 +240,7 @@ main {
 }
 h1 {
   margin: 0;
-  font: 400 40px/46px var(--font-serif);
+  font: 400 40px / 46px var(--font-serif);
   letter-spacing: -0.01em;
 }
 .device {
@@ -863,7 +860,7 @@ a.icon-button {
   scrollbar-gutter: stable both-edges;
   overflow: auto;
   color: var(--text-muted);
-  font: 12px/18px var(--font-mono);
+  font: 12px / 18px var(--font-mono);
   white-space: pre-wrap;
 }
 .terms .actions {
@@ -1369,7 +1366,7 @@ main {
 .sheet h2,
 .help h2 {
   margin: 0;
-  font: 400 26px/32px var(--font-serif);
+  font: 400 26px / 32px var(--font-serif);
 }
 .field {
   display: flex;
@@ -1764,7 +1761,9 @@ main {
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before {
+    /* biome-ignore lint/complexity/noImportantStyles: reduced motion wins over every animation. */
     animation: none !important;
+    /* biome-ignore lint/complexity/noImportantStyles: reduced motion wins over every transition. */
     transition: none !important;
   }
 }
