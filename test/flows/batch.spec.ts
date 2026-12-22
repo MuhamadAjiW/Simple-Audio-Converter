@@ -52,6 +52,7 @@ test("a batch carries on past a file that fails, and the failed file can be trie
   await expect(page.getByRole("button", { name: "Try first.wav again" })).toBeEnabled();
   await expect(page.getByRole("button", { name: "Try second.wav again" })).toBeEnabled();
   await expect(page.getByRole("button", { name: "Download all" })).toBeDisabled();
+  await expect(page.getByText("Speech and background of")).toHaveCount(0);
 
   const sent = page.waitForRequest((request) => request.url().endsWith("/api/clean"));
   await page.getByRole("button", { name: "Try second.wav again" }).click();

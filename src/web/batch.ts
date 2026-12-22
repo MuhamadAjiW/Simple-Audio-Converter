@@ -288,9 +288,11 @@ export class Batch {
     this.all.disabled = done === 0 || this.zipping;
     this.footHint.textContent = this.active
       ? "Results stay until you close the app"
-      : this.kind === "clean"
-        ? `Speech and background of ${plural(done, "file", "files")}`
-        : "Each file, or all of them in one zip";
+      : done === 0
+        ? ""
+        : this.kind === "clean"
+          ? `Speech and background of ${plural(done, "file", "files")}`
+          : "Each file, or all of them in one zip";
   }
 
   /** Saves every finished file in one zip; Clean's has the speech and the background of each. */
