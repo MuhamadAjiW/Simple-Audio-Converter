@@ -1,9 +1,14 @@
 import { paragraphsOf } from "../shared/text.ts";
-import { fail, h, icon, iconButton, plural, refocus } from "./dom.ts";
-import { isZip, unzip } from "./zip.ts";
+import { fail, h, icon, iconButton, refocus } from "./dom.ts";
+import { plural, t, translated } from "./i18n/translate.ts";
+import { isZip, unzip, zipProblem } from "./zip.ts";
 
-/** A text Speak reads into its own file. */
-export type Script = { name: string; from: string | null; text: string };
+/** A text Speak reads into its own file: from a file by its name, or the `typed`th text typed in. */
+export type Script = { name: string; from: string | null; text: string; typed?: number };
+
+/** What a text is called in the list. */
+export const title = (entry: Script) =>
+  entry.typed === undefined ? entry.name : entry.typed === 1 ? t("Typed text") : t("Typed text {number}", { number: entry.typed });
 
 const textFile = /\.(txt|text|md|markdown)$/i;
 
@@ -50,7 +55,7 @@ export class Texts {
       editor.classList.remove("over");
       void this.add(files);
     };
-    this.render();
+    translated(this.list, () => this.render());
   }
 
   /** Whether the texts show as a list, rather than in the text box. */
@@ -83,7 +88,7 @@ export class Texts {
       try {
         for (const packed of await unzip(file)) found.push({ ...packed, from: file.name });
       } catch (error) {
-        notes.push(`${file.name} ${(error as Error).message}.`);
+        notes.push(zipProblem(file.name, error));
       }
     }
     const skipped: string[] = [];
@@ -93,8 +98,14 @@ export class Texts {
       if (text) added.push({ name, from, text });
       else skipped.push(name);
     }
-    if (skipped.length === 1) notes.push(`${skipped[0]} has no text this app can read.`);
-    else if (skipped.length) notes.push(`Skipped ${skipped.length} files with no text: ${skipped.join(", ")}`);
+    if (skipped.length === 1) notes.push(t("{name} has no text this app can read.", { name: skipped[0]! }));
+    else if (skipped.length) {
+      notes.push(
+        plural(skipped.length, "Skipped {count} file with no text: {names}", "Skipped {count} files with no text: {names}", {
+          names: skipped.join(", "),
+        }),
+      );
+    }
     // One notice for every file left out, so a later one doesn't hide an earlier one.
     if (notes.length) fail(notes.join(" "));
     if (!added.length) return;
@@ -109,7 +120,7 @@ export class Texts {
 
   private typedText(text: string): Script {
     this.typed++;
-    return { name: this.typed === 1 ? "Typed text" : `Typed text ${this.typed}`, from: null, text: text.trim() };
+    return { name: "", from: null, text: text.trim(), typed: this.typed };
   }
 
   private remove(entry: Script) {
@@ -129,13 +140,17 @@ export class Texts {
       h(
         "div",
         "label",
-        h("span", "", "Texts"),
-        h("span", "", `${plural(this.entries.length, "text", "texts")} · ${plural(paragraphs, "paragraph", "paragraphs")}`),
+        h("span", "", t("Texts")),
+        h(
+          "span",
+          "",
+          `${plural(this.entries.length, "{count} text", "{count} texts")} · ${plural(paragraphs, "{count} paragraph", "{count} paragraphs")}`,
+        ),
       ),
       h("div", "rows", ...this.entries.map((entry) => this.row(entry))),
     );
     if (this.typing) {
-      const keep = h("button", "button", icon("plus"), "Add to list");
+      const keep = h("button", "button", icon("plus"), t("Add to list"));
       keep.type = "button";
       keep.disabled = !this.textarea.value.trim();
       keep.onclick = () => {
@@ -146,7 +161,7 @@ export class Texts {
         this.changed();
         refocus(this.tail, 0);
       };
-      const cancel = h("button", "text-button", "Cancel");
+      const cancel = h("button", "text-button", t("Cancel"));
       cancel.type = "button";
       cancel.onclick = () => {
         this.textarea.value = "";
@@ -157,10 +172,10 @@ export class Texts {
       this.tail.replaceChildren(keep, cancel);
       return;
     }
-    const files = h("button", "button", icon("upload"), "Add text files");
+    const files = h("button", "button", icon("upload"), t("Add text files"));
     files.type = "button";
     files.onclick = () => this.input.click();
-    const another = h("button", "button", icon("plus"), "Type another");
+    const another = h("button", "button", icon("plus"), t("Type another"));
     another.type = "button";
     another.onclick = () => {
       this.typing = true;
@@ -168,11 +183,12 @@ export class Texts {
       this.changed();
       this.textarea.focus();
     };
-    this.tail.replaceChildren(files, another, h("span", "hint", "or drop text files or a zip"));
+    this.tail.replaceChildren(files, another, h("span", "hint", t("or drop text files or a zip")));
   }
 
   private row(entry: Script) {
-    const remove = iconButton("close", `Remove ${entry.name}`);
+    const remove = iconButton("close", () => t("Remove {name}", { name: title(entry) }));
+    remove.classList.add("remove");
     remove.onclick = () => {
       const index = this.entries.indexOf(entry);
       this.remove(entry);
@@ -180,9 +196,9 @@ export class Texts {
       else this.textarea.focus();
     };
     const first = entry.text.split(/\r?\n/)[0] ?? "";
-    const what = h("span", "what", h("span", "", entry.name), h("small", "", first));
+    const what = h("span", "what", h("span", "", title(entry)), h("small", "", first));
     const from = entry.from ? [h("span", "from", entry.from)] : [];
-    const count = plural(paragraphsOf(entry.text).length, "paragraph", "paragraphs");
+    const count = plural(paragraphsOf(entry.text).length, "{count} paragraph", "{count} paragraphs");
     return h("div", "row text", h("span", "doc", icon("text")), what, ...from, h("span", "time", count), remove);
   }
 }

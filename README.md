@@ -111,6 +111,10 @@ Download the file for your system from the [latest release](https://github.com/M
 
 Then pick a page from the bar on the left, or at the bottom on a phone, and go. The **?** button at the bottom left opens help, credits, a link to report a problem, and the app's version with **Check for updates**.
 
+### Language
+
+The globe button at the top right of the license and setup screens, and in the bar once the app starts, picks the language the app is shown in. It starts in your system's language when the app has it, and in English otherwise. Languages appear in the list as their translations are added. The license and the notices stay in English.
+
 ### Updates
 
 **Check for updates** asks GitHub for its releases. When a newer one exists, **What's new** lists the changes in every release since yours, and **Download** fetches it and checks it against GitHub's SHA-256 hash of the file. Then **Restart** swaps it in for the app you run and opens it again. On macOS the app must be in a folder you can write to, such as Applications. On Android, **Install** opens Android's update prompt; the first time, Android asks you to allow this app to install apps.
@@ -155,7 +159,8 @@ bun install
 bun run models   # downloads the pinned weights into models/, 6.5 GB
 bun run voxcpm   # builds voxcpm2-cli for macOS, Windows, Linux and Android into vendor/; Linux builds in Docker
 bun run dev      # opens the window; add --browser to use the browser instead
-bun run check    # lint, types, pinned dependencies, the agent harness and the Android compile
+bun run check    # lint, types, pinned dependencies, the agent harness, the page's English list and the Android compile
+bun run strings  # updates src/web/i18n/en.json, the English every translation starts from
 bun run test:flows  # drives the page in Chrome, with GitHub and the model hosts faked
 ```
 

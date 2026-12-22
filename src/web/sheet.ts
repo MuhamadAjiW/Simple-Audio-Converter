@@ -1,5 +1,6 @@
 import { defaults, MAX_SEED, ranges, type Settings } from "../shared/settings.ts";
-import { $, fail, plural } from "./dom.ts";
+import { $, fail } from "./dom.ts";
+import { plural, t, translated } from "./i18n/translate.ts";
 import { state } from "./state.ts";
 
 let saveTimer = 0;
@@ -11,7 +12,7 @@ function change(patch: Partial<Settings>) {
   clearTimeout(saveTimer);
   saveTimer = window.setTimeout(async () => {
     const response = await fetch("/api/settings", { method: "PUT", body: JSON.stringify(state.settings) }).catch(() => null);
-    if (!response?.ok) fail("The settings could not be saved.");
+    if (!response?.ok) fail(t("The settings could not be saved."));
   }, 300);
 }
 
@@ -19,8 +20,8 @@ const sheet = $(document, ".sheet");
 const gear = $<HTMLButtonElement>(document, ".gear");
 const labels: Record<keyof typeof ranges, (value: number) => string> = {
   guidance: (value) => value.toFixed(1),
-  steps: (value) => plural(value, "step", "steps"),
-  pause: (value) => `${value.toFixed(1)} s`,
+  steps: (value) => plural(value, "{count} step", "{count} steps"),
+  pause: (value) => t("{seconds} s", { seconds: value.toFixed(1) }),
 };
 
 export function openSheet(open: boolean) {
@@ -78,5 +79,5 @@ export function setupSheet() {
   const description = $<HTMLInputElement>(document, 'input[name="description"]');
   description.oninput = () => change({ description: description.value });
   description.onblur = () => renderSheet();
-  renderSheet();
+  translated(sheet, renderSheet);
 }

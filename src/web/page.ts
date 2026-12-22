@@ -2,7 +2,9 @@ import type { Terms } from "../shared/api.ts";
 import type { Settings } from "../shared/settings.ts";
 import { $, fail } from "./dom.ts";
 import { setupHelp } from "./help.ts";
+import { t } from "./i18n/translate.ts";
 import { Job } from "./job.ts";
+import { setupLanguage } from "./language.ts";
 import { setup } from "./setup.ts";
 import { setupSheet } from "./sheet.ts";
 import { state } from "./state.ts";
@@ -42,7 +44,7 @@ function showTerms() {
   const section = fillTerms();
   $(section, ".accept:not(.done)").onclick = async () => {
     const response = await fetch("/api/terms", { method: "POST" });
-    if (!response.ok) return fail("The choice could not be saved.");
+    if (!response.ok) return fail(t("The choice could not be saved."));
     await setup();
     startApp();
   };
@@ -60,6 +62,7 @@ fit();
 addEventListener("resize", fit);
 applyTheme();
 dark.addEventListener("change", applyTheme);
+setupLanguage();
 state.terms = (await (await fetch("/api/terms")).json()) as Terms;
 if (state.terms.accepted) {
   state.settings = (await (await fetch("/api/settings")).json()) as Settings;

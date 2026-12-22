@@ -37,8 +37,8 @@
   height: 36px;
 }
 .add .hint {
-  margin-left: auto;
-  padding-right: 6px;
+  margin-inline-start: auto;
+  padding-inline-end: 6px;
 }
 .add.over,
 .editor.over {
@@ -147,7 +147,7 @@
 }
 .row .detail {
   width: 120px;
-  text-align: right;
+  text-align: end;
 }
 .row.waiting .name {
   color: var(--text-muted);
@@ -211,7 +211,7 @@
   border-top: 1px solid var(--border);
 }
 .batch-foot .hint {
-  margin-right: auto;
+  margin-inline-end: auto;
 }
 
 @media (max-width: 720px) {

@@ -1,5 +1,6 @@
 import type { Progress } from "../shared/api.ts";
-import { clock, fail, h, icon, iconButton, plural, refocus } from "./dom.ts";
+import { clock, fail, h, icon, iconButton, named, refocus } from "./dom.ts";
+import { plural, t, translated } from "./i18n/translate.ts";
 import { playButton } from "./player.ts";
 import { drawBars } from "./sound.ts";
 import type { View } from "./views.ts";
@@ -9,23 +10,34 @@ import { zip } from "./zip.ts";
 export type Saved = { name: string; wav: Blob; url: string; peaks: Float32Array; duration: number };
 
 /** One recording or text in a batch, and how to make its sounds. */
-export type Item = { name: string; from: string | null; detail: string; make: (signal: AbortSignal) => Promise<Saved[]> };
+export type Item = { name: string; from: string | null; detail: () => string; make: (signal: AbortSignal) => Promise<Saved[]> };
+
+/** Why a row failed: stopped by the person, or an error, whose message is the server's own. */
+type Fault = { kind: "cancelled" } | { kind: "skipped" } | { kind: "offline" } | { kind: "error"; message: string };
 
 type Row = {
   item: Item;
   phase: "waiting" | "running" | "done" | "failed";
-  message: string;
+  fault: Fault | null;
   tracks: Saved[];
   el: HTMLElement;
 };
 
-const words = {
-  speak: { running: "Speaking", done: "Spoke", unit: "Part", zip: "speech.zip" },
-  convert: { running: "Converting", done: "Converted", unit: "Piece", zip: "converted.zip" },
-  clean: { running: "Cleaning", done: "Cleaned", unit: "Piece", zip: "cleaned.zip" },
-};
+const zips = { speak: "speech.zip", convert: "converted.zip", clean: "cleaned.zip" };
 
-const LANES = ["Original", "Speech", "Background"];
+const LANES = [() => t("Original"), () => t("Speech"), () => t("Background")];
+
+/** Which part or piece of a job is running, of how many. */
+export function stepOf(kind: View, step: number, steps: number) {
+  return kind === "speak" ? t("Part {step} of {steps}", { step, steps }) : t("Piece {step} of {steps}", { step, steps });
+}
+
+function why(fault: Fault) {
+  if (fault.kind === "cancelled") return t("Cancelled");
+  if (fault.kind === "skipped") return t("Skipped");
+  if (fault.kind === "offline") return t("The app is not running.");
+  return fault.message;
+}
 
 /** Several recordings or texts run one after another, each with its own row, and the files they made. */
 export class Batch {
@@ -34,7 +46,8 @@ export class Batch {
   private readonly head = h("div", "result-head");
   private readonly steps = h("div", "steps");
   private readonly list = h("div", "rows");
-  private readonly now = h("p", "now");
+  private readonly quote = h("q");
+  private readonly now = h("p", "now", () => t("Now"), this.quote);
   private readonly foot = h("div", "batch-foot");
   private readonly title = h("strong");
   private readonly said = h("span", "hint");
@@ -61,7 +74,7 @@ export class Batch {
     /** Runs the rows that wait, when a failed one is tried again after the batch stopped. */
     private readonly wake: () => void,
   ) {
-    this.rows = items.map((item) => ({ item, phase: "waiting", message: "", tracks: [], el: h("div") }));
+    this.rows = items.map((item) => ({ item, phase: "waiting", fault: null, tracks: [], el: h("div") }));
     this.now.hidden = true;
     this.el = h("section", "card result batch rise", this.head, this.steps, this.list, this.now, this.foot);
     this.steps.replaceChildren(...this.rows.map(() => h("span")));
@@ -72,7 +85,7 @@ export class Batch {
     if (kind === "clean") {
       const group = h("div", "segments");
       group.setAttribute("role", "group");
-      group.setAttribute("aria-label", "Sound to play and download");
+      translated(group, () => group.setAttribute("aria-label", t("Sound to play and download")));
       LANES.forEach((label, index) => {
         const button = h("button", "", label);
         button.type = "button";
@@ -92,7 +105,7 @@ export class Batch {
     this.all.append(icon("download"), this.saveLabel);
     this.all.onclick = () => void this.download();
     this.foot.replaceChildren(this.footHint, this.all);
-    this.render();
+    translated(this.el, () => this.render());
   }
 
   /** Whether a row waits for a run, such as one tried again while the batch was stopping. */
@@ -130,8 +143,8 @@ export class Batch {
         row.phase = "done";
       } catch (error) {
         row.phase = "failed";
-        if (controller.signal.aborted) row.message = this.cancelled ? "Cancelled" : "Skipped";
-        else row.message = error instanceof TypeError ? "The app is not running." : (error as Error).message;
+        if (controller.signal.aborted) row.fault = { kind: this.cancelled ? "cancelled" : "skipped" };
+        else row.fault = error instanceof TypeError ? { kind: "offline" } : { kind: "error", message: (error as Error).message };
       }
       this.controller = null;
       this.now.hidden = true;
@@ -152,7 +165,7 @@ export class Batch {
     for (const row of this.rows) {
       if (row.phase !== "waiting") continue;
       row.phase = "failed";
-      row.message = "Cancelled";
+      row.fault = { kind: "cancelled" };
       this.paint(row);
     }
     this.controller?.abort();
@@ -166,11 +179,11 @@ export class Batch {
     const share = Math.max(0, Math.min(1, progress.done / progress.steps));
     const step = Math.min(progress.steps, Math.floor(progress.done) + 1);
     const state = row.el.querySelector(".state");
-    if (state) state.textContent = `${words[this.kind].unit} ${step} of ${progress.steps}`;
+    if (state) state.textContent = stepOf(this.kind, step, progress.steps);
     row.el.querySelector<HTMLElement>(".mini i")?.style.setProperty("width", `${share * 100}%`);
     this.fill(row, share);
     this.now.hidden = !progress.now;
-    if (progress.now) this.now.replaceChildren("Now", h("q", "", progress.now));
+    if (progress.now) this.quote.textContent = progress.now;
     this.render();
   }
 
@@ -205,7 +218,8 @@ export class Batch {
     const { item } = row;
     let el: HTMLElement;
     if (row.phase === "waiting") {
-      const remove = iconButton("close", `Remove ${item.name}`);
+      const remove = iconButton("close", () => t("Remove {name}", { name: item.name }));
+      remove.classList.add("remove");
       remove.onclick = () => {
         const index = this.rows.filter((each) => each.phase === "waiting").indexOf(row);
         this.rows.splice(this.rows.indexOf(row), 1);
@@ -224,30 +238,47 @@ export class Batch {
         "row waiting",
         number,
         h("span", "name", item.name),
-        h("span", "state", "Waiting"),
+        h("span", "state", () => t("Waiting")),
         h("span", "time detail", item.detail),
         remove,
       );
     } else if (row.phase === "running") {
-      const skip = iconButton("close", `Skip ${item.name}`);
+      const skip = iconButton("close", () => t("Skip {name}", { name: item.name }));
       skip.onclick = () => this.controller?.abort();
       const spinner = h("span", "spinner", icon("spinner"));
-      el = h("div", "row current", spinner, h("span", "name", item.name), h("span", "state", "Starting"), h("div", "mini", h("i")), skip);
+      el = h(
+        "div",
+        "row current",
+        spinner,
+        h("span", "name", item.name),
+        h("span", "state", () => t("Starting")),
+        h("div", "mini", h("i")),
+        skip,
+      );
     } else if (row.phase === "failed") {
-      const retry = iconButton("refresh", `Try ${item.name} again`);
+      const retry = iconButton("refresh", () => t("Try {name} again", { name: item.name }));
       retry.classList.add("retry");
       retry.disabled = this.blocked;
       retry.onclick = () => {
         row.phase = "waiting";
-        row.message = "";
+        row.fault = null;
         this.paint(row);
         this.fill(row, 0);
         this.render();
         if (!this.active) this.wake();
       };
       const badge = h("span", "badge", icon("warning"));
-      el = h("div", "row fault", badge, h("span", "name", item.name), h("span", "why", row.message), retry);
-      el.title = row.message;
+      const fault = row.fault!;
+      const line = h(
+        "div",
+        "row fault",
+        badge,
+        h("span", "name", item.name),
+        h("span", "why", () => why(fault)),
+        retry,
+      );
+      translated(line, () => (line.title = why(fault)));
+      el = line;
     } else {
       const sound = row.tracks[Math.min(this.lane, row.tracks.length - 1)]!;
       const { button, stop } = playButton(sound.url, sound.name);
@@ -258,8 +289,7 @@ export class Batch {
       const download = h("a", "icon-button", icon("download"));
       download.href = sound.url;
       download.download = sound.name;
-      download.setAttribute("aria-label", `Download ${sound.name}`);
-      download.title = "Download";
+      translated(download, () => named(download, t("Download {name}", { name: sound.name }), t("Download")));
       el = h("div", "row", button, h("span", "name", sound.name), wave, h("span", "time", clock(sound.duration)), download);
     }
     this.fill(row, row.phase === "done" || row.phase === "failed" ? 1 : 0);
@@ -270,7 +300,6 @@ export class Batch {
   private render() {
     const done = this.rows.filter((row) => row.phase === "done").length;
     const total = this.rows.length;
-    const said = words[this.kind];
     this.lanes.forEach((button, index) => {
       button.classList.toggle("on", index === this.lane);
       button.setAttribute("aria-pressed", String(index === this.lane));
@@ -278,21 +307,21 @@ export class Batch {
     this.clock.hidden = !this.active;
     if (this.active) {
       this.clock.textContent = clock((this.took + performance.now() - this.began) / 1000);
-      this.title.textContent = said.running;
-      this.said.textContent = `${done} of ${total} done`;
+      this.title.textContent = { speak: t("Speaking"), convert: t("Converting"), clean: t("Cleaning") }[this.kind];
+      this.said.textContent = t("{done} of {total} done", { done, total });
     } else {
-      this.title.textContent = done === total ? `${said.done} ${total}` : `${said.done} ${done} of ${total}`;
-      this.said.textContent = done ? `made in ${took(this.took / 1000)}` : "";
+      this.title.textContent = finished(this.kind, done, total);
+      this.said.textContent = done ? took(this.took / 1000) : "";
     }
-    this.saveLabel.textContent = !this.active ? "Download all" : done ? `Download ${done}` : "Download";
+    this.saveLabel.textContent = !this.active ? t("Download all") : done ? t("Download {count}", { count: done }) : t("Download");
     this.all.disabled = done === 0 || this.zipping;
     this.footHint.textContent = this.active
-      ? "Results stay until you close the app"
+      ? t("Results stay until you close the app")
       : done === 0
         ? ""
         : this.kind === "clean"
-          ? `Speech and background of ${plural(done, "file", "files")}`
-          : "Each file, or all of them in one zip";
+          ? plural(done, "Speech and background of {count} file", "Speech and background of {count} files")
+          : t("Each file, or all of them in one zip");
   }
 
   /** Saves every finished file in one zip; Clean's has the speech and the background of each. */
@@ -308,7 +337,7 @@ export class Batch {
       // A link in the page, so Android's download hook sees the click.
       const link = h("a");
       link.href = this.packed;
-      link.download = words[this.kind].zip;
+      link.download = zips[this.kind];
       link.hidden = true;
       document.body.append(link);
       link.click();
@@ -323,5 +352,21 @@ export class Batch {
 }
 
 function took(seconds: number) {
-  return seconds < 120 ? `${Math.round(seconds)} s` : `${Math.round(seconds / 60)} min`;
+  return seconds < 120
+    ? t("made in {seconds} s", { seconds: Math.round(seconds) })
+    : t("made in {minutes} min", { minutes: Math.round(seconds / 60) });
+}
+
+/** The title of a stopped batch: all of it done, or how much of it. */
+function finished(kind: View, done: number, total: number) {
+  if (done === total)
+    return { speak: t("Spoke {total}", { total }), convert: t("Converted {total}", { total }), clean: t("Cleaned {total}", { total }) }[
+      kind
+    ];
+  const values = { done, total };
+  return {
+    speak: t("Spoke {done} of {total}", values),
+    convert: t("Converted {done} of {total}", values),
+    clean: t("Cleaned {done} of {total}", values),
+  }[kind];
 }

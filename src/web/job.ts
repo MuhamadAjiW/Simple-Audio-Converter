@@ -1,13 +1,14 @@
 import type { Progress } from "../shared/api.ts";
 import { paragraphsOf } from "../shared/text.ts";
-import { Batch, type Item, type Saved } from "./batch.ts";
-import { $, clock, h, icon, iconButton, plural } from "./dom.ts";
+import { Batch, type Item, type Saved, stepOf } from "./batch.ts";
+import { $, clock, h, icon, iconButton, named } from "./dom.ts";
+import { plural, t, translated } from "./i18n/translate.ts";
 import { Compare, Player, playButton } from "./player.ts";
 import { Slot } from "./slot.ts";
 import { decode, drawBars, type Sound, soundOf, type Track } from "./sound.ts";
 import { Sources } from "./sources.ts";
 import { state } from "./state.ts";
-import { Texts } from "./texts.ts";
+import { Texts, title as textTitle } from "./texts.ts";
 import type { View } from "./views.ts";
 
 /** A finished job: the sound it made and what the page shows beside it. */
@@ -30,8 +31,6 @@ type Run =
   | { phase: "idle" }
   | { phase: "running"; controller: AbortController; started: number }
   | { phase: "batch"; batch: Batch; started: number };
-
-const verbs = { speak: "Speak", convert: "Convert", clean: "Clean" };
 
 /** A sound without its samples, which a result keeps once it no longer draws or mixes them. */
 const saved = ({ name, wav, url, peaks, duration }: Sound): Saved => ({ name, wav, url, peaks, duration });
@@ -89,7 +88,7 @@ export class Job {
         if (inputs) void this.start(inputs);
       }
     };
-    this.render();
+    translated(view, () => this.render());
   }
 
   get running() {
@@ -157,9 +156,9 @@ export class Job {
           `${title}-background.wav`,
         );
         const tracks = [
-          { label: "Original", sound: { ...original, name: `${title}.wav` } },
-          { label: "Speech", sound: speech },
-          { label: "Background", sound: background },
+          { label: () => t("Original"), sound: { ...original, name: `${title}.wav` } },
+          { label: () => t("Speech"), sound: speech },
+          { label: () => t("Background"), sound: background },
         ];
         this.show({ title, sound: speech, device, seconds, marks, tracks, inputs });
         return;
@@ -168,15 +167,18 @@ export class Job {
       const name = this.made === 1 ? `${base}.wav` : `${base}-${this.made}.wav`;
       const sound = await decode(blob, name);
       const tracks = original && [
-        { label: "Original", sound: original },
-        { label: "Converted", sound },
+        { label: () => t("Original"), sound: original },
+        { label: () => t("Converted"), sound },
       ];
       this.show({ title: name, sound, device, seconds, marks, tracks, inputs });
     } catch (error) {
       if (controller.signal.aborted) this.settle(() => this.outcome.replaceChildren());
       else {
-        const message = error instanceof TypeError ? "The app is not running." : (error as Error).message;
-        this.outcome.replaceChildren(h("pre", "card failed rise", message));
+        const failed = h("pre", "card failed rise");
+        translated(failed, () => {
+          failed.textContent = error instanceof TypeError ? t("The app is not running.") : (error as Error).message;
+        });
+        this.outcome.replaceChildren(failed);
       }
       if (this.current) this.restore();
     } finally {
@@ -189,7 +191,7 @@ export class Job {
   /** Sends one job and waits for the sound it made. */
   private async post(inputs: FormData, signal: AbortSignal) {
     const response = await fetch(`/api/${this.kind}`, { method: "POST", body: inputs, signal });
-    if (!response.ok) throw new Error((await response.text()) || `Failed with status ${response.status}`);
+    if (!response.ok) throw new Error((await response.text()) || t("Failed with status {status}", { status: response.status }));
     const marks = (response.headers.get("x-marks") ?? "").split(",").filter(Boolean).map(Number);
     const device = decodeURIComponent(response.headers.get("x-device") ?? "");
     return { blob: await response.blob(), marks, device };
@@ -264,9 +266,9 @@ export class Job {
     if (this.texts?.listed) {
       const settings = JSON.stringify(state.settings);
       return this.texts.entries.map((entry) => ({
-        name: entry.name,
+        name: textTitle(entry),
         from: entry.from,
-        detail: plural(paragraphsOf(entry.text).length, "paragraph", "paragraphs"),
+        detail: () => plural(paragraphsOf(entry.text).length, "{count} paragraph", "{count} paragraphs"),
         make: async (signal) => {
           const body = new FormData();
           body.set("text", entry.text);
@@ -274,8 +276,7 @@ export class Job {
           if (voice) body.set("voice", voice, "voice.wav");
           await this.idle(signal);
           const { blob } = await this.post(body, signal);
-          const title =
-            entry.from === null && entry.name.startsWith("Typed text") ? entry.name.toLowerCase().replaceAll(" ", "-") : stem(entry.name);
+          const title = entry.typed ? (entry.typed === 1 ? "typed-text" : `typed-text-${entry.typed}`) : stem(entry.name);
           return [saved(await decode(blob, unique(`${title}.wav`)))];
         },
       }));
@@ -284,7 +285,7 @@ export class Job {
     return (sources?.entries ?? []).map((entry) => ({
       name: entry.name,
       from: entry.from,
-      detail: clock(entry.duration),
+      detail: () => clock(entry.duration),
       make: async (signal) => {
         const title = stem(entry.name);
         const original = await decode(entry.blob, `${title}.wav`, this.kind === "clean" ? CLEAN_RATE : undefined);
@@ -332,10 +333,10 @@ export class Job {
     const time = h("span", "time", "0:00");
     const status = h("span", "time");
     const steps = h("div", "steps");
-    const now = h("p", "now");
+    const quote = h("q");
+    const now = h("p", "now", () => t("Now"), quote);
     now.hidden = true;
-    const title = { speak: "Speaking", convert: "Converting", clean: "Cleaning" }[this.kind];
-    const unit = this.kind === "speak" ? "Part" : "Piece";
+    const title = () => ({ speak: t("Speaking"), convert: t("Converting"), clean: t("Cleaning") })[this.kind];
     const el = h(
       "section",
       "card result waiting rise",
@@ -344,6 +345,12 @@ export class Job {
       steps,
       now,
     );
+    let last: Progress | null = null;
+    const label = translated(status, () => {
+      if (!last?.steps) return;
+      const step = Math.min(last.steps, Math.floor(last.done) + 1);
+      status.textContent = stepOf(this.kind, step, last.steps);
+    });
     if (this.current) this.current.stop();
     return {
       el,
@@ -358,9 +365,10 @@ export class Job {
           const share = Math.max(0, Math.min(1, progress.done - index));
           (step as HTMLElement).style.setProperty("--fill", `${share * 100}%`);
         });
-        status.textContent = `${unit} ${Math.min(progress.steps, Math.floor(progress.done) + 1)} of ${progress.steps}`;
+        last = progress;
+        label();
         now.hidden = !progress.now;
-        if (progress.now) now.replaceChildren("Now", h("q", "", progress.now));
+        if (progress.now) quote.textContent = progress.now;
       },
     };
   }
@@ -403,14 +411,15 @@ export class Job {
 
   private present(take: Take) {
     this.showDevice(take.device || null);
-    const download = h("a", "button quiet", icon("download"), "Download");
+    const download = h("a", "button quiet", icon("download"), () => t("Download"));
     download.href = take.sound.url;
     download.download = take.sound.name;
     const original = take.tracks?.[0]?.sound;
-    const length =
+    const duration = clock(take.sound.duration);
+    const length = () =>
       this.kind === "convert" && original && Math.abs(original.duration - take.sound.duration) < 0.1
-        ? "same length"
-        : `made in ${Math.round(take.seconds)} s`;
+        ? t("{duration} · same length", { duration })
+        : t("{duration} · made in {seconds} s", { duration, seconds: Math.round(take.seconds) });
     const tools = h("span", "tools");
     let stop: () => void;
     let body: HTMLElement;
@@ -426,7 +435,8 @@ export class Job {
       stop = () => compare.stop();
     } else {
       const player = new Player(take.sound, { big: true, marks: take.marks });
-      const again = iconButton("refresh", "Speak again");
+      const again = iconButton("refresh", () => t("Speak again"));
+      again.classList.add("again");
       again.disabled = state.jobs.some((job) => job.running);
       again.onclick = () => void this.start(take.inputs);
       tools.append(again, download);
@@ -436,7 +446,7 @@ export class Job {
     const card = h(
       "section",
       `card result rise${take.marks.length ? " with-marks" : ""}`,
-      h("div", "result-head", h("strong", "", take.title), h("span", "hint", `${clock(take.sound.duration)} · ${length}`), tools),
+      h("div", "result-head", h("strong", "", take.title), h("span", "hint", length), tools),
       body,
     );
     this.outcome.replaceChildren(card);
@@ -451,8 +461,7 @@ export class Job {
     const download = h("a", "icon-button", icon("download"));
     download.href = sound.url;
     download.download = sound.name;
-    download.setAttribute("aria-label", `Download ${sound.name}`);
-    download.title = "Download";
+    translated(download, () => named(download, t("Download {name}", { name: sound.name }), t("Download")));
     const row = h("div", "row rise", button, h("span", "name", sound.name), wave, h("span", "time", clock(sound.duration)), download);
     $(this.earlier, ".rows").prepend(row);
     this.earlier.hidden = false;
@@ -469,8 +478,9 @@ export class Job {
       const counts = $(this.view, ".counts");
       counts.hidden = !this.text.value.trim();
       const parts = paragraphs.reduce((sum, paragraph) => sum + paragraph.length, 0);
-      $(counts, ".chars").textContent = plural(this.text.value.trim().length, "character", "characters");
-      $(counts, ".parts").textContent = `${plural(paragraphs.length, "paragraph", "paragraphs")} · ${plural(parts, "part", "parts")}`;
+      $(counts, ".chars").textContent = plural(this.text.value.trim().length, "{count} character", "{count} characters");
+      $(counts, ".parts").textContent =
+        `${plural(paragraphs.length, "{count} paragraph", "{count} paragraphs")} · ${plural(parts, "{count} part", "{count} parts")}`;
     }
     const slot = this.needed.find((each) => each.name === "voice");
     const count = this.count;
@@ -478,29 +488,36 @@ export class Job {
     $(this.view, ".actions .hint").textContent =
       this.kind === "convert"
         ? count > 1
-          ? "Each recording in the same voice"
-          : "Keeps the words and timing, changes the voice"
+          ? t("Each recording in the same voice")
+          : t("Keeps the words and timing, changes the voice")
         : this.kind === "clean"
-          ? "Splits speech from everything else"
+          ? t("Splits speech from everything else")
           : slot instanceof Slot && slot.sound && slot.sound.duration > VOICE_SECONDS
-            ? `Uses ${VOICE_SECONDS} s of the voice, from ${clock(slot.start)}`
+            ? t("Uses {seconds} s of the voice, from {time}", { seconds: VOICE_SECONDS, time: clock(slot.start) })
             : this.texts?.listed
-              ? "Each text becomes its own file"
+              ? t("Each text becomes its own file")
               : "";
     if (this.run.phase !== "idle") {
-      const what = this.run.phase === "batch" ? "Cancel all" : "Cancel";
       // A batch counts every run of it, as its card's clock does.
-      const seconds = this.run.phase === "batch" ? this.run.batch.elapsed : (performance.now() - this.run.started) / 1000;
-      this.button.replaceChildren(icon("stop"), `${what} · ${Math.floor(seconds)} s`);
+      const seconds = Math.floor(this.run.phase === "batch" ? this.run.batch.elapsed : (performance.now() - this.run.started) / 1000);
+      const label = this.run.phase === "batch" ? t("Cancel all · {seconds} s", { seconds }) : t("Cancel · {seconds} s", { seconds });
+      this.button.replaceChildren(icon("stop"), label);
       this.button.classList.add("cancel");
       this.button.disabled = false;
     } else {
-      this.button.replaceChildren(count > 1 ? `${verbs[this.kind]} ${count}` : verbs[this.kind]);
+      this.button.replaceChildren(verb(this.kind, count));
       this.button.classList.remove("cancel");
       this.button.disabled = elsewhere || !this.complete();
     }
     this.batch?.block(elsewhere);
-    const again = this.outcome.querySelector<HTMLButtonElement>('[aria-label="Speak again"]');
+    const again = this.outcome.querySelector<HTMLButtonElement>(".again");
     if (again) again.disabled = state.jobs.some((job) => job.running);
   }
+}
+
+/** The run button's label, with how many files it makes when more than one. */
+function verb(kind: View, count: number) {
+  if (count > 1)
+    return { speak: t("Speak {count}", { count }), convert: t("Convert {count}", { count }), clean: t("Clean {count}", { count }) }[kind];
+  return { speak: t("Speak"), convert: t("Convert"), clean: t("Clean") }[kind];
 }

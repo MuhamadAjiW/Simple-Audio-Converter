@@ -29,6 +29,7 @@
   background: none;
   color: var(--text);
   font: inherit;
+  unicode-bidi: plaintext;
 }
 .style input::placeholder {
   color: var(--text-muted);
@@ -70,11 +71,15 @@
   box-shadow: var(--shadow-panel);
   animation: slide-in var(--duration-slow) var(--ease-out);
 }
+:where([dir="rtl"]) .sheet {
+  right: auto;
+  left: 16px;
+}
 main {
   transition: padding var(--duration-slow) var(--ease-out);
 }
 :root:has(.sheet:not([hidden])) main {
-  padding-right: 400px;
+  padding-inline-end: 400px;
 }
 .sheet-head {
   display: flex;

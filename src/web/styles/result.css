@@ -28,7 +28,7 @@
   justify-content: flex-end;
   align-items: center;
   gap: 8px;
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 .steps {
   display: flex;
@@ -60,7 +60,7 @@
   text-overflow: ellipsis;
 }
 .now q {
-  margin-left: 8px;
+  margin-inline-start: 8px;
   color: var(--text);
 }
 .failed {
@@ -136,7 +136,8 @@
   height: 48px;
   align-items: center;
   gap: 12px;
-  padding: 0 8px 0 6px;
+  padding-block: 0;
+  padding-inline: 6px 8px;
   border-radius: var(--radius-row);
   transition: background-color var(--duration-fast) var(--ease-out);
 }

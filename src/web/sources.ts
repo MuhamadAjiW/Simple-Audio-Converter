@@ -1,8 +1,9 @@
-import { clock, fail, h, icon, iconButton, plural, refocus } from "./dom.ts";
+import { clock, fail, h, icon, iconButton, refocus } from "./dom.ts";
+import { plural, t, translated } from "./i18n/translate.ts";
 import { Player, playButton } from "./player.ts";
 import { type Recording, record } from "./recorder.ts";
 import { decode, drawBars, type Sound } from "./sound.ts";
-import { isZip, unzip } from "./zip.ts";
+import { isZip, unzip, zipProblem } from "./zip.ts";
 
 /** A recording in the list: the file it came from, and enough of it to show and play it. */
 export type Entry = { name: string; from: string | null; blob: Blob; url: string; duration: number; peaks: Float32Array };
@@ -13,12 +14,11 @@ export class Sources {
   entries: Entry[] = [];
   /** The only entry, decoded, with its player. */
   private one: { sound: Sound; player: Player; controls: HTMLButtonElement[] } | null = null;
-  private reading = "";
+  /** Which file of how many is being read, while files are read. */
+  private reading: { at: number; of: number } | null = null;
   private recording: Recording | null = null;
   private recordings = 0;
   private stops: (() => void)[] = [];
-  private readonly label: string;
-  private readonly many: string;
 
   constructor(
     private readonly el: HTMLElement,
@@ -26,8 +26,6 @@ export class Sources {
     private readonly rate?: number,
   ) {
     this.name = el.dataset.name!;
-    this.label = el.dataset.label!;
-    this.many = el.dataset.many!;
     el.ondragover = (event) => {
       event.preventDefault();
       this.target()?.classList.add("over");
@@ -41,7 +39,7 @@ export class Sources {
       const files = [...(event.dataTransfer?.files ?? [])];
       if (files.length && !this.busy) void this.add(files);
     };
-    this.render();
+    translated(el, () => this.render());
   }
 
   /** The sound to send when there is one recording. */
@@ -73,13 +71,13 @@ export class Sources {
       try {
         for (const packed of await unzip(file)) queue.push({ ...packed, from: file.name });
       } catch (error) {
-        notes.push(`${file.name} ${(error as Error).message}.`);
+        notes.push(zipProblem(file.name, error));
       }
     }
     const skipped: string[] = [];
     let last: { entry: Entry; sound: Sound } | null = null;
     for (const [index, item] of queue.entries()) {
-      this.reading = queue.length > 1 ? `Reading ${index + 1} of ${queue.length}…` : "Reading…";
+      this.reading = { at: index + 1, of: queue.length };
       this.render();
       try {
         const sound = await decode(item.blob, item.name, this.rate);
@@ -91,9 +89,15 @@ export class Sources {
         skipped.push(item.name);
       }
     }
-    this.reading = "";
-    if (skipped.length === 1) notes.push(`${skipped[0]} has no sound this app can read.`);
-    else if (skipped.length) notes.push(`Skipped ${skipped.length} files with no sound: ${skipped.join(", ")}`);
+    this.reading = null;
+    if (skipped.length === 1) notes.push(t("{name} has no sound this app can read.", { name: skipped[0]! }));
+    else if (skipped.length) {
+      notes.push(
+        plural(skipped.length, "Skipped {count} file with no sound: {names}", "Skipped {count} files with no sound: {names}", {
+          names: skipped.join(", "),
+        }),
+      );
+    }
     // One notice for every file left out, so a later one doesn't hide an earlier one.
     if (notes.length) fail(notes.join(" "));
     const only = last && this.entries.length === 1 && last.entry === this.entries[0] ? last.sound : null;
@@ -114,19 +118,20 @@ export class Sources {
     else if (only && !this.one) {
       let sound = decoded;
       if (!sound) {
-        this.reading = "Reading…";
+        this.reading = { at: 1, of: 1 };
         this.render();
         sound = await decode(only.blob, only.name, this.rate).catch(() => null);
-        this.reading = "";
+        this.reading = null;
       }
       if (sound) {
         const player = new Player(sound);
         const input = this.picker();
-        const more = iconButton("plus", "Add files");
+        const more = iconButton("plus", () => t("Add files"));
         more.onclick = () => input.click();
-        const mic = iconButton("microphone", "Record");
+        const mic = iconButton("microphone", () => t("Record"));
         mic.onclick = () => void this.record();
-        const remove = iconButton("close", "Remove");
+        const remove = iconButton("close", () => t("Remove"));
+        remove.classList.add("remove");
         remove.onclick = async () => {
           await this.remove(this.entries[0]!);
           refocus(this.el, 0);
@@ -150,13 +155,12 @@ export class Sources {
     const recording = await record((blob) => {
       this.recording = null;
       this.recordings++;
-      const name = this.recordings === 1 ? "Recording" : `Recording ${this.recordings}`;
+      const name = this.recordings === 1 ? t("Recording") : t("Recording {number}", { number: this.recordings });
       void this.add([new File([blob], name, { type: blob.type })]);
     });
     if (!recording) return;
     this.recording = recording;
     this.render();
-    this.el.querySelector(".recording")?.replaceChildren(...recording.parts);
   }
 
   private picker() {
@@ -174,24 +178,30 @@ export class Sources {
 
   private buttons(drop: HTMLElement) {
     const input = this.picker();
-    const choose = h("button", "button", icon("upload"), "Choose files");
+    const choose = h("button", "button", icon("upload"), t("Choose files"));
     choose.type = "button";
     choose.onclick = () => input.click();
-    const mic = h("button", "button", icon("microphone"), "Record");
+    const mic = h("button", "button", icon("microphone"), t("Record"));
     mic.type = "button";
     mic.onclick = () => void this.record();
     for (const button of [choose, mic]) button.disabled = this.busy;
-    drop.append(choose, mic, h("span", "hint", "or drop files or a zip"), input);
+    drop.append(choose, mic, h("span", "hint", t("or drop files or a zip")), input);
     return drop;
   }
 
   private render() {
     for (const stop of this.stops.splice(0)) stop();
     const count = this.entries.length;
+    const reading = !this.reading
+      ? ""
+      : this.reading.of > 1
+        ? t("Reading {at} of {total}…", { at: this.reading.at, total: this.reading.of })
+        : t("Reading…");
+    const { label: one = "", many = "" } = this.el.dataset;
     if (count === 0) {
-      const right = this.recording ? "Recording" : this.reading;
-      const label = h("div", "label", h("span", "", this.label), h("span", "", right));
-      const body = this.recording ? h("div", "player recording") : this.buttons(h("div", "drop"));
+      const right = this.recording ? t("Recording") : reading;
+      const label = h("div", "label", h("span", "", one), h("span", "", right));
+      const body = this.recording ? h("div", "player recording", ...this.recording.parts) : this.buttons(h("div", "drop"));
       this.el.classList.remove("queue");
       this.el.replaceChildren(label, body);
       return;
@@ -199,18 +209,17 @@ export class Sources {
     if (count === 1 && this.one && !this.recording) {
       for (const button of this.one.controls) button.disabled = this.busy;
       this.el.classList.remove("queue");
-      this.el.replaceChildren(
-        h("div", "label", h("span", "", this.label), h("span", "", this.reading || this.entries[0]!.name)),
-        this.one.player.el,
-      );
+      this.el.replaceChildren(h("div", "label", h("span", "", one), h("span", "", reading || this.entries[0]!.name)), this.one.player.el);
       return;
     }
     const total = this.entries.reduce((sum, entry) => sum + entry.duration, 0);
-    const summary = [plural(count, "file", "files"), clock(total), this.recording ? "Recording" : this.reading].filter(Boolean).join(" · ");
+    const summary = [plural(count, "{count} file", "{count} files"), clock(total), this.recording ? t("Recording") : reading]
+      .filter(Boolean)
+      .join(" · ");
     const rows = h("div", "rows", ...this.entries.map((entry) => this.row(entry)));
-    const tail = this.recording ? h("div", "add recording") : this.buttons(h("div", "add"));
+    const tail = this.recording ? h("div", "add recording", ...this.recording.parts) : this.buttons(h("div", "add"));
     this.el.classList.add("queue");
-    this.el.replaceChildren(h("div", "label", h("span", "", this.many), h("span", "", summary)), rows, tail);
+    this.el.replaceChildren(h("div", "label", h("span", "", many), h("span", "", summary)), rows, tail);
   }
 
   private row(entry: Entry) {
@@ -219,7 +228,8 @@ export class Sources {
     const bars = h("div", "bars");
     const wave = h("div", "wave", bars);
     drawBars(wave, entry.peaks, [bars]);
-    const remove = iconButton("close", `Remove ${entry.name}`);
+    const remove = iconButton("close", () => t("Remove {name}", { name: entry.name }));
+    remove.classList.add("remove");
     remove.onclick = async () => {
       const index = this.entries.indexOf(entry);
       await this.remove(entry);

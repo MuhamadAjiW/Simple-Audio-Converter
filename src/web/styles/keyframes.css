@@ -28,7 +28,7 @@
 @keyframes slide-in {
   from {
     opacity: 0;
-    transform: translateX(24px);
+    transform: translateX(calc(24px * var(--inline, 1)));
   }
 }
 @keyframes spin {

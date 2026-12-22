@@ -5,7 +5,7 @@ main:has(> .setup:not([hidden])) {
   min-height: 100%;
   flex-direction: column;
   justify-content: center;
-  padding-left: 40px;
+  padding-inline-start: 40px;
 }
 .setup {
   display: flex;
@@ -39,7 +39,7 @@ main:has(> .setup:not([hidden])) {
   color: var(--text-muted);
   font-size: var(--text-s);
   font-variant-numeric: tabular-nums;
-  text-align: right;
+  text-align: end;
 }
 .setup .bar {
   height: 8px;
@@ -88,7 +88,7 @@ main:has(> .setup:not([hidden])) {
   color: var(--text-muted);
   font-size: var(--text-s);
   font-variant-numeric: tabular-nums;
-  text-align: right;
+  text-align: end;
   white-space: nowrap;
 }
 .setup .item .bar {

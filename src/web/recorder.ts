@@ -1,4 +1,5 @@
 import { clock, fail, h, icon } from "./dom.ts";
+import { t } from "./i18n/translate.ts";
 
 /** A recording in progress: what shows it, and how to stop it. */
 export type Recording = { parts: HTMLElement[]; stop: () => void };
@@ -9,7 +10,7 @@ export async function record(done: (blob: Blob) => void): Promise<Recording | nu
   try {
     stream = await navigator.mediaDevices.getUserMedia({ audio: true });
   } catch {
-    fail("The microphone is not available.");
+    fail(t("The microphone is not available."));
     return null;
   }
   const recorder = new MediaRecorder(stream);
@@ -27,7 +28,7 @@ export async function record(done: (blob: Blob) => void): Promise<Recording | nu
   const bars = h("div", "bars");
   const wave = h("div", "wave", bars);
   const time = h("b", "", "0:00");
-  const stop = h("button", "button quiet", icon("stop"), "Stop");
+  const stop = h("button", "button quiet", icon("stop"), () => t("Stop"));
   stop.type = "button";
   stop.onclick = () => recorder.stop();
 

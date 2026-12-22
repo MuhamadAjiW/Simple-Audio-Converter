@@ -11,6 +11,11 @@
   background: var(--accent);
   color: var(--accent-contrast);
 }
+/* The bundler lowers inset-inline to left and right with a :lang() guard that outranks later rules, so the mirror is spelled out. */
+:where([dir="rtl"]) .mark {
+  right: 26px;
+  left: auto;
+}
 .mark svg {
   stroke-width: 2;
 }
@@ -29,6 +34,10 @@
   box-shadow: var(--shadow-raised);
   translate: 0 -50%;
   animation: fade var(--duration-slow) var(--ease-out);
+}
+:where([dir="rtl"]) .rail {
+  right: 16px;
+  left: auto;
 }
 .rail button {
   position: relative;
@@ -83,6 +92,10 @@
   transition:
     opacity var(--duration-base) var(--ease-out),
     transform var(--duration-base) var(--ease-spring);
+}
+:where([dir="rtl"]) .rail .busy {
+  right: auto;
+  left: 6px;
 }
 .rail button.running .busy {
   opacity: 1;
