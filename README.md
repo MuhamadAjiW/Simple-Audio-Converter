@@ -113,7 +113,7 @@ Then pick a page from the bar on the left, or at the bottom on a phone, and go. 
 
 ### Language
 
-The globe button at the top right of the license and setup screens, and in the bar once the app starts, picks the language the app is shown in. It starts in your system's language when the app has it, and in English otherwise. Languages appear in the list as their translations are added. The license and the notices stay in English.
+The globe button at the top right of the license and setup screens, and in the bar once the app starts, picks the language the app is shown in. It starts in your system's language when the app has it, and in English otherwise. Languages appear in the list as their translations are added. The license and the notices stay in English, and so do error messages that come from a model or a download.
 
 ### Updates
 

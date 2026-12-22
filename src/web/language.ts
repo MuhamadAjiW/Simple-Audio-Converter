@@ -99,6 +99,7 @@ export function setupLanguage() {
     } else if (event.key === "Escape") {
       // A search field clears itself on Escape, so the popover would stay open.
       event.preventDefault();
+      event.stopPropagation();
       menu.hidePopover();
     }
   };

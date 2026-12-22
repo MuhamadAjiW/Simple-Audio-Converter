@@ -39,7 +39,8 @@ export class Sources {
       const files = [...(event.dataTransfer?.files ?? [])];
       if (files.length && !this.busy) void this.add(files);
     };
-    translated(el, () => this.render());
+    // A list repaints its own text, so a change of language leaves its previews playing.
+    translated(el, () => !el.classList.contains("queue") && this.render());
   }
 
   /** The sound to send when there is one recording. */
@@ -178,26 +179,33 @@ export class Sources {
 
   private buttons(drop: HTMLElement) {
     const input = this.picker();
-    const choose = h("button", "button", icon("upload"), t("Choose files"));
+    const choose = h("button", "button", icon("upload"), () => t("Choose files"));
     choose.type = "button";
     choose.onclick = () => input.click();
-    const mic = h("button", "button", icon("microphone"), t("Record"));
+    const mic = h("button", "button", icon("microphone"), () => t("Record"));
     mic.type = "button";
     mic.onclick = () => void this.record();
     for (const button of [choose, mic]) button.disabled = this.busy;
-    drop.append(choose, mic, h("span", "hint", t("or drop files or a zip")), input);
+    drop.append(
+      choose,
+      mic,
+      h("span", "hint", () => t("or drop files or a zip")),
+      input,
+    );
     return drop;
   }
 
   private render() {
     for (const stop of this.stops.splice(0)) stop();
     const count = this.entries.length;
-    const reading = !this.reading
-      ? ""
-      : this.reading.of > 1
-        ? t("Reading {at} of {total}…", { at: this.reading.at, total: this.reading.of })
-        : t("Reading…");
-    const { label: one = "", many = "" } = this.el.dataset;
+    const progress = () =>
+      !this.reading
+        ? ""
+        : this.reading.of > 1
+          ? t("Reading {at} of {total}…", { at: this.reading.at, total: this.reading.of })
+          : t("Reading…");
+    const reading = progress();
+    const { label: one = "" } = this.el.dataset;
     if (count === 0) {
       const right = this.recording ? t("Recording") : reading;
       const label = h("div", "label", h("span", "", one), h("span", "", right));
@@ -213,13 +221,23 @@ export class Sources {
       return;
     }
     const total = this.entries.reduce((sum, entry) => sum + entry.duration, 0);
-    const summary = [plural(count, "{count} file", "{count} files"), clock(total), this.recording ? t("Recording") : reading]
-      .filter(Boolean)
-      .join(" · ");
+    const summary = () =>
+      [plural(count, "{count} file", "{count} files"), clock(total), this.recording ? t("Recording") : progress()]
+        .filter(Boolean)
+        .join(" · ");
     const rows = h("div", "rows", ...this.entries.map((entry) => this.row(entry)));
     const tail = this.recording ? h("div", "add recording", ...this.recording.parts) : this.buttons(h("div", "add"));
     this.el.classList.add("queue");
-    this.el.replaceChildren(h("div", "label", h("span", "", many), h("span", "", summary)), rows, tail);
+    this.el.replaceChildren(
+      h(
+        "div",
+        "label",
+        h("span", "", () => this.el.dataset.many ?? ""),
+        h("span", "", summary),
+      ),
+      rows,
+      tail,
+    );
   }
 
   private row(entry: Entry) {

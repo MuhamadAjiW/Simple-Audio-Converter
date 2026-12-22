@@ -149,6 +149,30 @@
 
 /* Above the bottom bar, across the screen. */
 @media (max-width: 720px) {
+  /* Only the globe, so a translated title keeps the row. */
+  .language-pill {
+    top: 16px;
+    right: 16px;
+    width: 40px;
+    justify-content: center;
+    padding: 0;
+  }
+  :where([dir="rtl"]) .language-pill {
+    right: auto;
+    left: 16px;
+  }
+  .language-pill span {
+    display: none;
+  }
+  :root:has(.rail[hidden]) main h1 {
+    padding-inline-end: 48px;
+  }
+  .language-menu {
+    inset: 64px 16px auto auto;
+  }
+  :where([dir="rtl"]) .language-menu {
+    inset: 64px auto auto 16px;
+  }
   .language-menu.beside {
     inset: auto 16px 86px;
     width: auto;

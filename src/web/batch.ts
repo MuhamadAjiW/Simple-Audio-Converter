@@ -10,7 +10,7 @@ import { zip } from "./zip.ts";
 export type Saved = { name: string; wav: Blob; url: string; peaks: Float32Array; duration: number };
 
 /** One recording or text in a batch, and how to make its sounds. */
-export type Item = { name: string; from: string | null; detail: () => string; make: (signal: AbortSignal) => Promise<Saved[]> };
+export type Item = { name: () => string; from: string | null; detail: () => string; make: (signal: AbortSignal) => Promise<Saved[]> };
 
 /** Why a row failed: stopped by the person, or an error, whose message is the server's own. */
 type Fault = { kind: "cancelled" } | { kind: "skipped" } | { kind: "offline" } | { kind: "error"; message: string };
@@ -218,7 +218,7 @@ export class Batch {
     const { item } = row;
     let el: HTMLElement;
     if (row.phase === "waiting") {
-      const remove = iconButton("close", () => t("Remove {name}", { name: item.name }));
+      const remove = iconButton("close", () => t("Remove {name}", { name: item.name() }));
       remove.classList.add("remove");
       remove.onclick = () => {
         const index = this.rows.filter((each) => each.phase === "waiting").indexOf(row);
@@ -243,7 +243,7 @@ export class Batch {
         remove,
       );
     } else if (row.phase === "running") {
-      const skip = iconButton("close", () => t("Skip {name}", { name: item.name }));
+      const skip = iconButton("close", () => t("Skip {name}", { name: item.name() }));
       skip.onclick = () => this.controller?.abort();
       const spinner = h("span", "spinner", icon("spinner"));
       el = h(
@@ -256,7 +256,7 @@ export class Batch {
         skip,
       );
     } else if (row.phase === "failed") {
-      const retry = iconButton("refresh", () => t("Try {name} again", { name: item.name }));
+      const retry = iconButton("refresh", () => t("Try {name} again", { name: item.name() }));
       retry.classList.add("retry");
       retry.disabled = this.blocked;
       retry.onclick = () => {

@@ -266,7 +266,7 @@ export class Job {
     if (this.texts?.listed) {
       const settings = JSON.stringify(state.settings);
       return this.texts.entries.map((entry) => ({
-        name: textTitle(entry),
+        name: () => textTitle(entry),
         from: entry.from,
         detail: () => plural(paragraphsOf(entry.text).length, "{count} paragraph", "{count} paragraphs"),
         make: async (signal) => {
@@ -283,7 +283,7 @@ export class Job {
     }
     const sources = this.slots.find((slot) => slot instanceof Sources);
     return (sources?.entries ?? []).map((entry) => ({
-      name: entry.name,
+      name: () => entry.name,
       from: entry.from,
       detail: () => clock(entry.duration),
       make: async (signal) => {
