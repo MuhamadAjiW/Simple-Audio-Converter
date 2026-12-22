@@ -113,7 +113,7 @@ Then pick a page from the bar on the left, or at the bottom on a phone, and go. 
 
 ### Language
 
-The globe button at the top right of the license and setup screens, and in the bar once the app starts, picks the language the app is shown in. It starts in your system's language when the app has it, and in English otherwise. Languages appear in the list as their translations are added. The license and the notices stay in English, and so do error messages that come from a model or a download.
+The globe button at the top right of the license and setup screens, and in the bar once the app starts, picks the language the app is shown in. It starts in your system's language when the app has it, and in English otherwise. There are 31 languages. A language model made the translations, and no person has checked them yet, so some words may read oddly. The license and the notices stay in English, and so do error messages that come from a model or a download.
 
 ### Updates
 
@@ -161,6 +161,7 @@ bun run voxcpm   # builds voxcpm2-cli for macOS, Windows, Linux and Android into
 bun run dev      # opens the window; add --browser to use the browser instead
 bun run check    # lint, types, pinned dependencies, the agent harness, the page's English list and the Android compile
 bun run strings  # updates src/web/i18n/en.json, the English every translation starts from
+bun run translate -- --url http://127.0.0.1:8080  # translates English that has no translation yet, with a local model behind an OpenAI-compatible API
 bun run test:flows  # drives the page in Chrome, with GitHub and the model hosts faked
 ```
 
