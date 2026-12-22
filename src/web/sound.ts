@@ -13,7 +13,7 @@ export type Sound = {
 };
 
 /** One of the sounds a result compares, under its name. */
-export type Track = { label: string; sound: Sound };
+export type Track = { label: () => string; sound: Sound };
 
 /** Decodes any sound the browser can play, at `rate` or the device's, mixed to mono. */
 export async function decode(blob: Blob, name: string, rate?: number): Promise<Sound> {

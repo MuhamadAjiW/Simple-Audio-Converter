@@ -1,3 +1,5 @@
+import { translated } from "./i18n/translate.ts";
+
 const paths = {
   play: '<path d="M8 5.5v13l10-6.5Z"/>',
   pause: '<path d="M8 5.5v13M16 5.5v13"/>',
@@ -15,32 +17,51 @@ const paths = {
   spinner: '<path d="M12 3.5a8.5 8.5 0 1 1-8.5 8.5"/>',
 };
 
+/** A child of `h()`: a node, a fixed string, or text that follows the chosen language. */
+type Child = Node | string | (() => string);
+
 export function icon(name: keyof typeof paths, filled = false): SVGSVGElement {
   const template = document.createElement("template");
   template.innerHTML = `<svg viewBox="0 0 24 24" class="${filled ? "filled" : ""}" aria-hidden="true">${paths[name]}</svg>`;
   return template.content.firstElementChild as SVGSVGElement;
 }
 
-export function h<K extends keyof HTMLElementTagNameMap>(tag: K, className = "", ...children: (Node | string)[]): HTMLElementTagNameMap[K] {
+export function h<K extends keyof HTMLElementTagNameMap>(tag: K, className = "", ...children: Child[]): HTMLElementTagNameMap[K] {
   const element = document.createElement(tag);
   if (className) element.className = className;
-  element.append(...children);
+  for (const child of children) {
+    if (typeof child !== "function") element.append(child);
+    else {
+      const text = document.createTextNode("");
+      translated(element, () => (text.data = child()));
+      element.append(text);
+    }
+  }
   return element;
 }
 
-export function iconButton(name: keyof typeof paths, label: string, filled = false): HTMLButtonElement {
+/** Sets what a control is called, and its tooltip. */
+export function named(el: Element, label: string, title = label) {
+  el.setAttribute("aria-label", label);
+  el.setAttribute("title", title);
+}
+
+export function iconButton(name: keyof typeof paths, label: () => string, filled = false): HTMLButtonElement {
   const button = h("button", "icon-button", icon(name, filled));
   button.type = "button";
-  button.setAttribute("aria-label", label);
-  button.title = label;
+  translated(button, () => named(button, label()));
   return button;
+}
+
+/** A translated text as nodes, with each `{name}` in it replaced by the node in `parts`. */
+export function fill(text: string, parts: Record<string, Node>): (Node | string)[] {
+  return text.split(/(\{\w+\})/).map((piece) => parts[piece.slice(1, -1)] ?? piece);
 }
 
 export const clock = (seconds: number) => {
   const whole = Math.max(0, Math.floor(seconds));
   return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}`;
 };
-export const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 
 const toast = $(document, ".toast");
 let toastTimer = 0;
@@ -55,7 +76,7 @@ export function fail(message: string) {
 export function refocus(within: HTMLElement, index: number) {
   const active = document.activeElement;
   if (active && active !== document.body && active.isConnected) return;
-  const removes = [...within.querySelectorAll<HTMLButtonElement>('button[aria-label^="Remove"]:not(:disabled)')];
+  const removes = [...within.querySelectorAll<HTMLButtonElement>("button.remove:not(:disabled)")];
   (removes[Math.min(index, removes.length - 1)] ?? within.querySelector<HTMLElement>("button:not(:disabled), textarea"))?.focus();
 }
 

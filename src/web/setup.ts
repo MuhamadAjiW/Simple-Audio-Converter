@@ -1,23 +1,24 @@
 import type { Setup } from "../shared/api.ts";
 import { $, h, icon } from "./dom.ts";
+import { t, translated } from "./i18n/translate.ts";
 
 /** Each page's models, by the folder they download into. A page with no models has no row. */
 const modelGroups = [
-  { prefix: "voxcpm2/", name: "Speak", model: "VoxCPM2" },
-  { prefix: "cosyvoice/", name: "Convert", model: "CosyVoice 3" },
-  { prefix: "clean/", name: "Clean", model: "Speech isolator" },
+  { prefix: "voxcpm2/", name: () => t("Speak"), model: () => "VoxCPM2" },
+  { prefix: "cosyvoice/", name: () => t("Convert"), model: () => "CosyVoice 3" },
+  { prefix: "clean/", name: () => t("Clean"), model: () => t("Speech isolator") },
 ];
 
 const sum = (values: number[]) => values.reduce((total, value) => total + value, 0);
 const gigabytes = (bytes: number, digits: number) => String(Number((bytes / 1e9).toFixed(digits)));
 
 function timeLeft(seconds: number) {
-  return seconds < 60 ? "less than a minute left" : `about ${Math.ceil(seconds / 60)} min left`;
+  return seconds < 60 ? t("less than a minute left") : t("about {minutes} min left", { minutes: Math.ceil(seconds / 60) });
 }
 
 function perSecond(speed: number) {
   const megabytes = speed / 1e6;
-  return `${megabytes >= 10 ? Math.round(megabytes) : megabytes.toFixed(1)} MB/s`;
+  return t("{speed} MB/s", { speed: megabytes >= 10 ? Math.round(megabytes) : megabytes.toFixed(1) });
 }
 
 function renderSetup(section: HTMLElement, state: Exclude<Setup, { kind: "done" }>) {
@@ -51,19 +52,22 @@ function renderSetup(section: HTMLElement, state: Exclude<Setup, { kind: "done" 
     bar.hidden = kind !== "now" && kind !== "fail";
     bar.classList.toggle("error", kind === "fail");
     $(bar, "i").style.width = `${(got / size) * 100}%`;
-    $(row, ".size").textContent = got > 0 && got < size ? `${gigabytes(got, 2)} of ${gigabytes(size, 2)} GB` : `${gigabytes(size, 2)} GB`;
+    $(row, ".size").textContent =
+      got > 0 && got < size
+        ? t("{have} of {total} GB", { have: gigabytes(got, 2), total: gigabytes(size, 2) })
+        : t("{size} GB", { size: gigabytes(size, 2) });
   }
   // More digits while rounding would show an unfinished download as complete.
   let digits = 1;
   while (digits < 3 && have < total && gigabytes(have, digits) === gigabytes(total, digits)) digits++;
-  const amount = `${gigabytes(have, digits)} of ${gigabytes(total, digits)} GB`;
-  $(section, ".line strong").textContent = failed ? `Stopped at ${amount}` : amount;
-  let note = "Starting";
-  if (failed) note = state.kept ? "Nothing downloaded is lost" : "";
+  const amount = t("{have} of {total} GB", { have: gigabytes(have, digits), total: gigabytes(total, digits) });
+  $(section, ".line strong").textContent = failed ? t("Stopped at {amount}", { amount }) : amount;
+  let note = t("Starting");
+  if (failed) note = state.kept ? t("Nothing downloaded is lost") : "";
   else if (state.kind === "downloading") {
     const { already, speed } = state;
-    const first = already > 0 ? `${gigabytes(already, 2)} GB was already here` : speed > 0 ? perSecond(speed) : "";
-    note = [first, speed > 0 ? timeLeft((total - have) / speed) : "Starting"].filter(Boolean).join(" · ");
+    const first = already > 0 ? t("{size} GB was already here", { size: gigabytes(already, 2) }) : speed > 0 ? perSecond(speed) : "";
+    note = [first, speed > 0 ? timeLeft((total - have) / speed) : t("Starting")].filter(Boolean).join(" · ");
   }
   $(section, ".line span").textContent = note;
   const bar = $(section, ".total > .bar");
@@ -73,8 +77,8 @@ function renderSetup(section: HTMLElement, state: Exclude<Setup, { kind: "done" 
   error.hidden = !failed;
   error.textContent = failed ? state.message : "";
   $(section, ".hint").textContent = failed
-    ? `Retry carries on from ${gigabytes(have, digits)} GB`
-    : "You can close the app. It carries on next time.";
+    ? t("Retry carries on from {size} GB", { size: gigabytes(have, digits) })
+    : t("You can close the app. It carries on next time.");
   $(section, ".retry").hidden = !failed;
 }
 
@@ -88,8 +92,9 @@ export async function setup() {
   const retry = $(section, ".retry");
   $(document, ".terms").hidden = true;
   section.hidden = false;
+  const paint = translated(section, () => state.kind !== "done" && renderSetup(section, state));
   while (state.kind !== "done") {
-    renderSetup(section, state);
+    paint();
     if (state.kind === "failed") {
       await new Promise((resolve) => (retry.onclick = resolve));
       await begin();

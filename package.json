@@ -10,7 +10,7 @@
     "format": "biome check --write .",
     "typecheck": "tsc --noEmit -p tsconfig.check.json",
     "check": "bun run check:fast && bun run check:android",
-    "check:fast": "biome ci . && bun run typecheck && bun run check:deps && bun run check:harness && bun run check:flows",
+    "check:fast": "biome ci . && bun run typecheck && bun run check:deps && bun run check:harness && bun run check:flows && bun run check:strings",
     "check:deps": "bun scripts/check-deps.ts",
     "check:harness": "bun scripts/check-harness.ts",
     "check:android": "bun scripts/check-android.ts",
@@ -21,7 +21,9 @@
     "bundle": "bun scripts/bundle.ts",
     "icon": "bun scripts/icon.ts",
     "test:flows": "playwright test",
-    "check:flows": "bun scripts/check-flows.ts"
+    "check:flows": "bun scripts/check-flows.ts",
+    "strings": "bun scripts/strings.ts",
+    "check:strings": "bun scripts/strings.ts --check"
   },
   "dependencies": {
     "onnxruntime-common": "1.31.1",

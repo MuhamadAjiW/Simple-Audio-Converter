@@ -1,4 +1,5 @@
-import { clock, h, icon } from "./dom.ts";
+import { clock, h, icon, named } from "./dom.ts";
+import { t, translated } from "./i18n/translate.ts";
 import { claim, drawBars, type Sound, type Track } from "./sound.ts";
 
 /** A sound's player: the toggle, its waveform as the position slider, the time, and optional marks. */
@@ -22,7 +23,7 @@ export class Player {
     this.audio = new Audio(sound.url);
     this.toggle = h("button", "toggle", icon("play", true));
     this.toggle.type = "button";
-    this.toggle.setAttribute("aria-label", "Play");
+    const toggled = translated(this.toggle, () => this.toggle.setAttribute("aria-label", this.audio.paused ? t("Play") : t("Pause")));
     const bars = h("div", "bars");
     const played = h("div", "bars played");
     this.seek = h("input", "seek");
@@ -31,7 +32,7 @@ export class Player {
     this.seek.max = String(sound.duration);
     this.seek.step = "any";
     this.seek.value = "0";
-    this.seek.setAttribute("aria-label", `Position in ${sound.name}`);
+    translated(this.seek, () => this.seek.setAttribute("aria-label", t("Position in {name}", { name: sound.name })));
     this.wave = h("div", "wave");
     this.wave.append(bars, played, h("div", "playhead"), this.seek);
     this.span = options.used && sound.duration > options.used ? options.used : 0;
@@ -59,12 +60,12 @@ export class Player {
     };
     this.audio.onplay = () => {
       this.toggle.replaceChildren(icon("pause", true));
-      this.toggle.setAttribute("aria-label", "Pause");
+      toggled();
       this.loop();
     };
     this.audio.onpause = () => {
       this.toggle.replaceChildren(icon("play", true));
-      this.toggle.setAttribute("aria-label", "Play");
+      toggled();
     };
   }
 
@@ -76,18 +77,25 @@ export class Player {
   /** The box over the part of the sound that is used, which drags along the waveform. */
   private windowBox(span: number) {
     const duration = this.sound.duration;
-    const box = h("div", "used", h("b", "", `${span} s`));
+    const box = h(
+      "div",
+      "used",
+      h("b", "", () => t("{seconds} s", { seconds: span })),
+    );
     box.style.width = `calc(${(span / duration) * 100}% + 8px)`;
     box.tabIndex = 0;
     box.setAttribute("role", "slider");
-    box.setAttribute("aria-label", `The ${span} s of ${this.sound.name} that is used`);
     box.setAttribute("aria-valuemin", "0");
     box.setAttribute("aria-valuemax", String(Math.floor(duration - span)));
+    const label = translated(box, () => {
+      box.setAttribute("aria-label", t("The {seconds} s of {name} that is used", { seconds: span, name: this.sound.name }));
+      box.setAttribute("aria-valuetext", t("From {time}", { time: clock(this.from) }));
+    });
     const place = (at: number) => {
       this.from = Math.max(0, Math.min(duration - span, at));
       box.style.left = `calc(${(this.from / duration) * 100}% - 4px)`;
       box.setAttribute("aria-valuenow", String(Math.round(this.from)));
-      box.setAttribute("aria-valuetext", `From ${clock(this.from)}`);
+      label();
       this.onWindow();
     };
     place(0);
@@ -178,7 +186,7 @@ export class Compare {
     this.audios = tracks.map(({ sound }) => new Audio(sound.url));
     this.toggle = h("button", "toggle", icon("play", true));
     this.toggle.type = "button";
-    this.toggle.setAttribute("aria-label", "Play");
+    translated(this.toggle, () => this.toggle.setAttribute("aria-label", t("Play")));
     const lanes = h("div", "lanes");
     for (const { sound } of tracks) {
       const bars = h("div", "bars");
@@ -194,7 +202,7 @@ export class Compare {
     this.seek.max = String(this.duration);
     this.seek.step = "any";
     this.seek.value = "0";
-    this.seek.setAttribute("aria-label", "Position");
+    translated(this.seek, () => this.seek.setAttribute("aria-label", t("Position")));
     const playhead = h("div", "playhead");
     lanes.append(playhead, this.seek);
     this.time = h("span", "time", clock(this.duration));
@@ -284,8 +292,7 @@ export function playButton(url: string, name: string): { button: HTMLButtonEleme
   audio.preload = "none";
   const button = h("button", "icon-button play", icon("play", true));
   button.type = "button";
-  button.setAttribute("aria-label", `Play ${name}`);
-  button.title = "Play";
+  const label = translated(button, () => named(button, audio.paused ? t("Play {name}", { name }) : t("Pause {name}", { name }), t("Play")));
   button.onclick = () => {
     if (audio.paused) {
       claim(audio);
@@ -294,11 +301,11 @@ export function playButton(url: string, name: string): { button: HTMLButtonEleme
   };
   audio.onplay = () => {
     button.replaceChildren(icon("pause", true));
-    button.setAttribute("aria-label", `Pause ${name}`);
+    label();
   };
   audio.onpause = () => {
     button.replaceChildren(icon("play", true));
-    button.setAttribute("aria-label", `Play ${name}`);
+    label();
   };
   return { button, stop: () => audio.pause() };
 }

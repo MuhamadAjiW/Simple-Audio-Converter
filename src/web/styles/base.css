@@ -109,6 +109,9 @@ button:disabled {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
+:root[dir="rtl"] {
+  --inline: -1;
+}
 [hidden] {
   /* biome-ignore lint/complexity/noImportantStyles: the hidden attribute wins over any display rule. */
   display: none !important;

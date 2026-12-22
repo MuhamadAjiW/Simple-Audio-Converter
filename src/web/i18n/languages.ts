@@ -1,0 +1,37 @@
+/** Each language the page can be shown in, by its own name and its English one. */
+export const languages = [
+  { code: "en", name: "English", english: "English", dir: "ltr" },
+  { code: "ar", name: "العربية", english: "Arabic", dir: "rtl" },
+  { code: "my", name: "မြန်မာ", english: "Burmese", dir: "ltr" },
+  { code: "zh-Hans", name: "简体中文", english: "Chinese, Simplified", dir: "ltr" },
+  { code: "zh-Hant", name: "繁體中文", english: "Chinese, Traditional", dir: "ltr" },
+  { code: "da", name: "Dansk", english: "Danish", dir: "ltr" },
+  { code: "nl", name: "Nederlands", english: "Dutch", dir: "ltr" },
+  { code: "fi", name: "Suomi", english: "Finnish", dir: "ltr" },
+  { code: "fr", name: "Français", english: "French", dir: "ltr" },
+  { code: "de", name: "Deutsch", english: "German", dir: "ltr" },
+  { code: "el", name: "Ελληνικά", english: "Greek", dir: "ltr" },
+  { code: "he", name: "עברית", english: "Hebrew", dir: "rtl" },
+  { code: "hi", name: "हिन्दी", english: "Hindi", dir: "ltr" },
+  { code: "id", name: "Bahasa Indonesia", english: "Indonesian", dir: "ltr" },
+  { code: "it", name: "Italiano", english: "Italian", dir: "ltr" },
+  { code: "ja", name: "日本語", english: "Japanese", dir: "ltr" },
+  { code: "km", name: "ខ្មែរ", english: "Khmer", dir: "ltr" },
+  { code: "ko", name: "한국어", english: "Korean", dir: "ltr" },
+  { code: "lo", name: "ລາວ", english: "Lao", dir: "ltr" },
+  { code: "ms", name: "Bahasa Melayu", english: "Malay", dir: "ltr" },
+  { code: "nb", name: "Norsk bokmål", english: "Norwegian", dir: "ltr" },
+  { code: "pl", name: "Polski", english: "Polish", dir: "ltr" },
+  { code: "pt-BR", name: "Português (Brasil)", english: "Portuguese", dir: "ltr" },
+  { code: "ru", name: "Русский", english: "Russian", dir: "ltr" },
+  { code: "es", name: "Español", english: "Spanish", dir: "ltr" },
+  { code: "sw", name: "Kiswahili", english: "Swahili", dir: "ltr" },
+  { code: "sv", name: "Svenska", english: "Swedish", dir: "ltr" },
+  { code: "tl", name: "Tagalog", english: "Tagalog", dir: "ltr" },
+  { code: "th", name: "ไทย", english: "Thai", dir: "ltr" },
+  { code: "tr", name: "Türkçe", english: "Turkish", dir: "ltr" },
+  { code: "vi", name: "Tiếng Việt", english: "Vietnamese", dir: "ltr" },
+] as const satisfies readonly { code: string; name: string; english: string; dir: "ltr" | "rtl" }[];
+
+export type Language = (typeof languages)[number];
+export type Code = Language["code"];

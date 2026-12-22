@@ -40,6 +40,11 @@
   width: 20px;
   height: 20px;
 }
+/* Time runs left to right in every language, so the waveform and its slider never mirror. */
+.wave,
+.lanes {
+  direction: ltr;
+}
 .wave {
   position: relative;
   height: 40px;

@@ -62,6 +62,7 @@ Both exit 0 on an error of their own, so a broken hook cannot stop work. A gate 
 | `bun run check:deps`    | A dependency without an exact version, or Bun not pinned in `packageManager`                |
 | `bun run check:harness` | A malformed skill, rule or agent, a rule path that matches no file, a broken `.claude/skills` link, a Markdown link to a missing file or heading, or an image or video outside `assets/`, `docs/screenshots/` and Android's `res/` |
 | `bun run check:flows`   | A test outside `test/flows/`, or a flow that sleeps, skips or finds an element by test id   |
+| `bun run check:strings` | `src/web/i18n/en.json` out of date with the page's text, or a `t()` or `plural()` call whose English is not a string literal |
 | `bun run check:android` | A Kotlin compile error or warning                                                           |
 
 `bun run check` runs all of them. The pre-commit hook runs all but the Android compile, which it adds when Android files are staged. The commit-msg hook and CI run commitlint, and CI checks each PR title. CI also runs the flow suite, `bun run test:flows`.

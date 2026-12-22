@@ -1,7 +1,8 @@
 /* One reading column beside the rail. */
 main {
   min-height: 100%;
-  padding: 28px 40px 48px 112px;
+  padding-block: 28px 48px;
+  padding-inline: 112px 40px;
 }
 .view,
 .terms {
@@ -78,6 +79,8 @@ h1 {
   field-sizing: content;
   font-size: var(--text-l);
   line-height: 26px;
+  /* Each paragraph runs in its own script's direction, whatever the page's language. */
+  unicode-bidi: plaintext;
 }
 .editor textarea::placeholder {
   color: var(--text-muted);

@@ -169,6 +169,7 @@
   .rail {
     top: auto;
     bottom: 16px;
+    right: auto;
     left: 50%;
     flex-direction: row;
     translate: -50% 0;
@@ -178,7 +179,7 @@
     height: 20px;
     margin: auto 4px;
     border-top: 0;
-    border-left: 1px solid var(--border);
+    border-inline-start: 1px solid var(--border);
   }
   h1 {
     font-size: var(--title-m);
@@ -194,8 +195,7 @@
   .slot,
   .actions,
   .result {
-    padding-right: 16px;
-    padding-left: 16px;
+    padding-inline: 16px;
   }
   .drop {
     flex-wrap: wrap;

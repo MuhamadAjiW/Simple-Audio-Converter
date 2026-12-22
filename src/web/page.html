@@ -13,43 +13,56 @@
     </div>
 
     <nav class="rail" hidden>
-      <button type="button" data-go="speak" aria-label="Speak" title="Speak">
+      <button type="button" data-go="speak" aria-label="Speak" title="Speak" data-t-attrs="aria-label title">
         <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" /><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" /></svg>
         <i class="busy"></i>
       </button>
-      <button type="button" data-go="convert" aria-label="Convert" title="Convert">
+      <button type="button" data-go="convert" aria-label="Convert" title="Convert" data-t-attrs="aria-label title">
         <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 8.5h14M14.5 5 18 8.5 14.5 12M20 15.5H6M9.5 12 6 15.5 9.5 19" /></svg>
         <i class="busy"></i>
       </button>
-      <button type="button" data-go="clean" aria-label="Clean" title="Clean">
+      <button type="button" data-go="clean" aria-label="Clean" title="Clean" data-t-attrs="aria-label title">
         <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h2l2-5 3 10 3-8 2 3h4" /></svg>
         <i class="busy"></i>
       </button>
       <hr />
-      <button type="button" class="theme" aria-label="Theme" title="Theme">
+      <button type="button" class="theme" aria-label="Theme" title="Theme" data-t-attrs="aria-label title">
         <svg aria-hidden="true" class="moon" viewBox="0 0 24 24"><path d="M19.5 14.5A8 8 0 1 1 9.5 4.5a6.5 6.5 0 0 0 10 10Z" /></svg>
         <svg aria-hidden="true" class="sun" viewBox="0 0 24 24"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7ZM12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4" /></svg>
       </button>
+      <button type="button" class="language-button" popovertarget="language" aria-label="Language" title="Language" data-t-attrs="aria-label title">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" /><path d="M3.5 12h17M12 3.5c2.4 2.4 3.5 5.3 3.5 8.5s-1.1 6.1-3.5 8.5c-2.4-2.4-3.5-5.3-3.5-8.5s1.1-6.1 3.5-8.5Z" /></svg>
+      </button>
     </nav>
 
-    <button type="button" class="help-button" popovertarget="help" aria-label="Help and credits" title="Help and credits" hidden>
+    <button type="button" class="language-pill" popovertarget="language"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" /><path d="M3.5 12h17M12 3.5c2.4 2.4 3.5 5.3 3.5 8.5s-1.1 6.1-3.5 8.5c-2.4-2.4-3.5-5.3-3.5-8.5s1.1-6.1 3.5-8.5Z" /></svg><span></span></button>
+    <div class="language-menu" id="language" popover>
+      <label class="search">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4 4" /></svg>
+        <input type="search" role="combobox" aria-controls="languages" aria-expanded="true" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="Search languages" aria-label="Search languages" data-t-attrs="placeholder aria-label" />
+      </label>
+      <div class="options" id="languages" role="listbox" aria-label="Languages" data-t-attrs="aria-label"></div>
+      <p class="empty" data-t hidden>No language matches.</p>
+    </div>
+
+    <button type="button" class="help-button" popovertarget="help" aria-label="Help and credits" title="Help and credits" data-t-attrs="aria-label title" hidden>
       <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" /><path d="M9.6 9.5a2.5 2.5 0 0 1 4.8 1c0 1.7-2.4 2-2.4 3.5M12 16.8v.2" /></svg>
     </button>
     <div class="help" id="help" popover>
       <h2>Simple Audio Converter</h2>
-      <p class="lead">Free and open source under Apache 2.0.</p>
+      <p class="lead" data-t>Free and open source under Apache 2.0.</p>
       <div class="update" aria-live="polite"></div>
       <div class="links">
-        <button type="button" class="link primary" data-link="issue"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" /><path d="M12 8v5M12 16.5v.2" /></svg>Report a problem<small>GitHub ↗</small></button>
-        <button type="button" class="link" data-link="repo"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8.5 8 4.5 12l4 4M15.5 8l4 4-4 4" /></svg>Source code<small>GitHub ↗</small></button>
+        <button type="button" class="link primary" data-link="issue"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" /><path d="M12 8v5M12 16.5v.2" /></svg><span data-t>Report a problem</span><small>GitHub ↗</small></button>
+        <button type="button" class="link" data-link="repo"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8.5 8 4.5 12l4 4M15.5 8l4 4-4 4" /></svg><span data-t>Source code</span><small>GitHub ↗</small></button>
       </div>
-      <h3>Models</h3>
+      <h3 data-t>Models</h3>
       <ul class="credits">
         <li><span>VoxCPM2 · OpenBMB</span><span>Apache 2.0</span></li>
         <li><span>CosyVoice 3 · FunAudioLLM</span><span>Apache 2.0</span></li>
         <li><span>Voice Isolator · Inworld AI</span><span>Apache 2.0</span></li>
       </ul>
-      <h3>Software</h3>
+      <h3 data-t>Software</h3>
       <ul class="credits">
         <li><span>llama.cpp-omni</span><span>MIT</span></li>
         <li><span>ONNX Runtime · Microsoft</span><span>MIT</span></li>
@@ -57,69 +70,69 @@
         <li><span>Bun</span><span>MIT</span></li>
         <li><span>Instrument Sans and Serif</span><span>OFL 1.1</span></li>
       </ul>
-      <div class="foot"><span>Full license and notices</span><button type="button" class="text-button notices">Open</button></div>
+      <div class="foot"><span data-t>Full license and notices</span><button type="button" class="text-button notices" data-t>Open</button></div>
     </div>
     <dialog class="news" aria-labelledby="news-title">
-      <div class="news-head"><h2 id="news-title">What's new</h2><button type="button" class="icon-button close" aria-label="Close" title="Close"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" /></svg></button></div>
+      <div class="news-head"><h2 id="news-title" data-t>What's new</h2><button type="button" class="icon-button close" aria-label="Close" title="Close" data-t-attrs="aria-label title"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" /></svg></button></div>
       <p class="news-since"></p>
-      <div class="news-list" tabindex="-1" autofocus></div>
-      <div class="news-foot"><small></small><button type="button" class="pill">Download</button></div>
+      <div class="news-list" dir="auto" tabindex="-1" autofocus></div>
+      <div class="news-foot"><small></small><button type="button" class="pill" data-t>Download</button></div>
     </dialog>
 
-    <aside class="sheet" id="sheet" aria-label="Speech settings" hidden>
-      <div class="sheet-head"><h2>Speech settings</h2><button type="button" class="icon-button close" aria-label="Close" title="Close"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" /></svg></button></div>
-      <div class="field"><span class="name">Voice</span><div class="segments" data-key="voice"><button type="button" data-value="sample">Sample</button><button type="button" data-value="description">Description only</button></div></div>
-      <label class="field"><span class="name">Guidance <b></b></span><input type="range" data-key="guidance" /></label>
-      <label class="field"><span class="name">Quality <b></b></span><input type="range" data-key="steps" /></label>
-      <div class="field"><label class="name" for="seed">Seed</label><div class="seed"><input id="seed" type="number" data-key="seed" min="0" step="1" /><button type="button" class="button quiet new-seed">New</button></div></div>
-      <label class="field"><span class="name">Pause between paragraphs <b></b></span><input type="range" data-key="pause" /></label>
-      <div class="field"><span class="name">Run on</span><div class="segments" data-key="device"><button type="button" data-value="auto">Auto</button><button type="button" data-value="gpu">GPU</button><button type="button" data-value="cpu">CPU</button></div></div>
-      <div class="foot"><span>Saved on this device</span><button type="button" class="text-button reset">Reset</button></div>
+    <aside class="sheet" id="sheet" aria-label="Speech settings" data-t-attrs="aria-label" hidden>
+      <div class="sheet-head"><h2 data-t>Speech settings</h2><button type="button" class="icon-button close" aria-label="Close" title="Close" data-t-attrs="aria-label title"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" /></svg></button></div>
+      <div class="field"><span class="name" data-t>Voice</span><div class="segments" data-key="voice"><button type="button" data-value="sample" data-t>Sample</button><button type="button" data-value="description" data-t>Description only</button></div></div>
+      <label class="field"><span class="name"><span data-t>Guidance</span> <b></b></span><input type="range" data-key="guidance" /></label>
+      <label class="field"><span class="name"><span data-t>Quality</span> <b></b></span><input type="range" data-key="steps" /></label>
+      <div class="field"><label class="name" for="seed" data-t>Seed</label><div class="seed"><input id="seed" type="number" data-key="seed" min="0" step="1" /><button type="button" class="button quiet new-seed" data-t>New</button></div></div>
+      <label class="field"><span class="name"><span data-t>Pause between paragraphs</span> <b></b></span><input type="range" data-key="pause" /></label>
+      <div class="field"><span class="name" data-t>Run on</span><div class="segments" data-key="device"><button type="button" data-value="auto" data-t>Auto</button><button type="button" data-value="gpu">GPU</button><button type="button" data-value="cpu">CPU</button></div></div>
+      <div class="foot"><span data-t>Saved on this device</span><button type="button" class="text-button reset" data-t>Reset</button></div>
     </aside>
 
     <main>
       <section class="view" data-view="speak" hidden>
-        <header class="head"><h1>Speak</h1><span class="device" hidden></span></header>
+        <header class="head"><h1 data-t>Speak</h1><span class="device" hidden></span></header>
         <form class="job" data-job="speak">
           <div class="card editor">
-            <textarea name="text" rows="4" placeholder="Type or paste text"></textarea>
+            <textarea name="text" rows="4" placeholder="Type or paste text" data-t-attrs="placeholder"></textarea>
             <div class="counts" hidden><span class="chars"></span><span class="parts"></span></div>
-            <label class="style"><span class="chip">Voice</span><input name="description" maxlength="200" placeholder="Describe the voice, such as calm and slow" autocomplete="off" /></label>
+            <label class="style"><span class="chip" data-t>Voice</span><input name="description" maxlength="200" placeholder="Describe the voice, such as calm and slow" autocomplete="off" data-t-attrs="placeholder" /></label>
           </div>
-          <div class="card slot" data-name="voice" data-label="Voice sample"></div>
+          <div class="card slot" data-name="voice" data-label="Voice sample" data-t-attrs="data-label"></div>
           <div class="actions">
             <span class="hint"></span>
-            <span class="go"><button type="button" class="icon-button add-texts" aria-label="Add text files" title="Add text files"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 3.5h7l4 4v12.5a.5.5 0 0 1-.5.5h-10.5a.5.5 0 0 1-.5-.5V4a.5.5 0 0 1 .5-.5ZM14 3.5V8h4M9 12h6M9 15.5h6" /></svg></button><button type="button" class="icon-button gear" aria-label="Speech settings" title="Speech settings" aria-expanded="false" aria-controls="sheet"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z" /></svg></button><button class="run" type="submit">Speak</button></span>
+            <span class="go"><button type="button" class="icon-button add-texts" aria-label="Add text files" title="Add text files" data-t-attrs="aria-label title"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 3.5h7l4 4v12.5a.5.5 0 0 1-.5.5h-10.5a.5.5 0 0 1-.5-.5V4a.5.5 0 0 1 .5-.5ZM14 3.5V8h4M9 12h6M9 15.5h6" /></svg></button><button type="button" class="icon-button gear" aria-label="Speech settings" title="Speech settings" data-t-attrs="aria-label title" aria-expanded="false" aria-controls="sheet"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z" /></svg></button><button class="run" type="submit">Speak</button></span>
           </div>
         </form>
         <div class="side">
           <div class="outcome"></div>
-          <section class="earlier" hidden><h2>Earlier</h2><div class="rows"></div></section>
+          <section class="earlier" hidden><h2 data-t>Earlier</h2><div class="rows"></div></section>
         </div>
       </section>
 
       <section class="view" data-view="convert" hidden>
-        <header class="head"><h1>Convert</h1><span class="device" hidden></span></header>
+        <header class="head"><h1 data-t>Convert</h1><span class="device" hidden></span></header>
         <form class="job" data-job="convert">
-          <div class="card slot" data-name="source" data-label="Recording" data-many="Recordings"></div>
-          <div class="card slot" data-name="voice" data-label="Voice sample"></div>
+          <div class="card slot" data-name="source" data-label="Recording" data-many="Recordings" data-t-attrs="data-label data-many"></div>
+          <div class="card slot" data-name="voice" data-label="Voice sample" data-t-attrs="data-label"></div>
           <div class="actions"><span class="hint"></span><button class="run" type="submit">Convert</button></div>
         </form>
         <div class="side">
           <div class="outcome"></div>
-          <section class="earlier" hidden><h2>Earlier</h2><div class="rows"></div></section>
+          <section class="earlier" hidden><h2 data-t>Earlier</h2><div class="rows"></div></section>
         </div>
       </section>
 
       <section class="view" data-view="clean" hidden>
-        <header class="head"><h1>Clean</h1><span class="device" hidden></span></header>
+        <header class="head"><h1 data-t>Clean</h1><span class="device" hidden></span></header>
         <form class="job" data-job="clean">
-          <div class="card slot" data-name="source" data-label="Recording or video" data-many="Recordings or videos"></div>
+          <div class="card slot" data-name="source" data-label="Recording or video" data-many="Recordings or videos" data-t-attrs="data-label data-many"></div>
           <div class="actions"><span class="hint"></span><button class="run" type="submit">Clean</button></div>
         </form>
         <div class="side">
           <div class="outcome"></div>
-          <section class="earlier" hidden><h2>Earlier</h2><div class="rows"></div></section>
+          <section class="earlier" hidden><h2 data-t>Earlier</h2><div class="rows"></div></section>
         </div>
       </section>
 
@@ -127,29 +140,29 @@
         <h1>Before you start</h1>
         <div class="card">
           <div class="segments" role="tablist">
-            <button type="button" role="tab" data-text="license" class="on" aria-selected="true">License</button>
-            <button type="button" role="tab" data-text="notice" aria-selected="false">Notices</button>
+            <button type="button" role="tab" data-text="license" class="on" aria-selected="true" data-t>License</button>
+            <button type="button" role="tab" data-text="notice" aria-selected="false" data-t>Notices</button>
           </div>
           <!-- biome-ignore lint/a11y/noNoninteractiveTabindex: a keyboard scrolls the license text only once it can take focus. -->
-          <pre class="text" tabindex="0"></pre>
+          <pre class="text" lang="en" dir="ltr" tabindex="0"></pre>
           <div class="actions">
-            <button type="button" class="decline">Decline</button>
-            <button type="button" class="accept">Accept</button>
-            <button type="button" class="accept done">Close</button>
+            <button type="button" class="decline" data-t>Decline</button>
+            <button type="button" class="accept" data-t>Accept</button>
+            <button type="button" class="accept done" data-t>Close</button>
           </div>
         </div>
       </section>
 
       <section class="setup" hidden>
-        <h1>Setting up</h1>
-        <p class="lead">The voice models download once, then the app works offline.</p>
+        <h1 data-t>Setting up</h1>
+        <p class="lead" data-t>The voice models download once, then the app works offline.</p>
         <div class="card total">
           <div class="line"><strong></strong><span></span></div>
           <div class="bar"><i></i></div>
           <div class="items"></div>
           <p class="error-text" role="alert" hidden></p>
         </div>
-        <div class="actions"><span class="hint"></span><button type="button" class="run retry" hidden>Retry</button></div>
+        <div class="actions"><span class="hint"></span><button type="button" class="run retry" data-t hidden>Retry</button></div>
       </section>
     </main>
 

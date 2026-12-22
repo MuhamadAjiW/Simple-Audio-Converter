@@ -5,7 +5,8 @@
   gap: 12px;
 }
 .job:not(.card) > .actions {
-  padding: 4px 4px 0 8px;
+  padding-block: 4px 0;
+  padding-inline: 8px 4px;
   border-top: 0;
 }
 .slot {
@@ -157,6 +158,6 @@ a.icon-button {
   background: color-mix(in srgb, var(--accent) 8%, var(--fill));
 }
 .drop .hint {
-  margin-left: auto;
-  padding-right: 6px;
+  margin-inline-start: auto;
+  padding-inline-end: 6px;
 }

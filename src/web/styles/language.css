@@ -1,0 +1,181 @@
+/* The language picker: a pill before the app starts, a rail button after, and one list for both. */
+.language-pill {
+  position: fixed;
+  top: 22px;
+  right: 24px;
+  z-index: 3;
+  display: flex;
+  height: 40px;
+  align-items: center;
+  gap: 8px;
+  padding-block: 0;
+  padding-inline: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: var(--shadow-raised);
+  color: var(--text);
+  font: 500 var(--text-m) / 1 var(--font-ui);
+  transition: transform var(--duration-fast) var(--ease-spring);
+}
+:where([dir="rtl"]) .language-pill {
+  right: auto;
+  left: 24px;
+}
+.language-pill svg {
+  width: 18px;
+  height: 18px;
+  color: var(--text-muted);
+}
+.language-pill:active {
+  transform: scale(0.96);
+}
+:root:has(.rail:not([hidden])) .language-pill {
+  display: none;
+}
+:root:has(.language-menu:popover-open) .rail .language-button {
+  background: var(--fill);
+  color: var(--text);
+}
+
+.language-menu {
+  position: fixed;
+  inset: 72px 24px auto auto;
+  width: min(340px, calc(100vw - 32px));
+  max-height: min(520px, calc(100dvh / var(--zoom) - 120px));
+  margin: 0;
+  padding: 0;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--shadow-panel);
+  color: var(--text);
+  font-family: var(--font-ui);
+}
+.language-menu:popover-open {
+  display: flex;
+  animation: rise var(--duration-base) var(--ease-out);
+}
+.language-menu.beside {
+  inset: var(--top) auto auto 84px;
+  max-height: min(520px, calc(100dvh / var(--zoom) - var(--top) - 16px));
+}
+:where([dir="rtl"]) .language-menu {
+  inset: 72px auto auto 24px;
+}
+:where([dir="rtl"]) .language-menu.beside {
+  inset: var(--top) 84px auto auto;
+}
+.language-menu .search {
+  display: flex;
+  height: 40px;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 12px 6px;
+  padding-inline: 12px;
+  border-radius: var(--radius-control);
+  background: var(--fill);
+  color: var(--text-muted);
+}
+.language-menu .search svg {
+  width: 17px;
+  height: 17px;
+}
+.language-menu input {
+  min-width: 0;
+  flex: 1;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--text);
+  font: var(--text-body) / 22px var(--font-ui);
+  appearance: none;
+}
+.language-menu input::placeholder {
+  color: var(--text-muted);
+}
+.language-menu input::-webkit-search-cancel-button {
+  display: none;
+}
+.language-menu .search:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.language-menu .options {
+  padding: 4px 6px 8px;
+  overflow: auto;
+}
+.language-menu .options:empty {
+  display: none;
+}
+.language-menu [role="option"] {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: var(--radius-control);
+  font-size: var(--text-body);
+  cursor: pointer;
+}
+.language-menu [role="option"].active {
+  background: var(--fill);
+}
+.language-menu [role="option"][aria-selected="true"] {
+  font-weight: 600;
+}
+.language-menu [role="option"] small {
+  color: var(--text-muted);
+  font-size: var(--text-s);
+  font-weight: 400;
+}
+.language-menu [role="option"] svg {
+  width: 18px;
+  height: 18px;
+  align-self: center;
+  margin-inline-start: auto;
+  color: var(--accent);
+  stroke-width: 2;
+}
+.language-menu .empty {
+  margin: 0;
+  padding: 18px 16px 22px;
+  color: var(--text-muted);
+  font-size: var(--text-m);
+}
+
+/* Above the bottom bar, across the screen. */
+@media (max-width: 720px) {
+  /* Only the globe, so a translated title keeps the row. */
+  .language-pill {
+    top: 16px;
+    right: 16px;
+    width: 40px;
+    justify-content: center;
+    padding: 0;
+  }
+  :where([dir="rtl"]) .language-pill {
+    right: auto;
+    left: 16px;
+  }
+  .language-pill span {
+    display: none;
+  }
+  :root:has(.rail[hidden]) main h1 {
+    padding-inline-end: 48px;
+  }
+  .language-menu {
+    inset: 64px 16px auto auto;
+  }
+  :where([dir="rtl"]) .language-menu {
+    inset: 64px auto auto 16px;
+  }
+  .language-menu.beside {
+    inset: auto 16px 86px;
+    width: auto;
+    max-height: min(520px, calc(100dvh - 120px));
+  }
+}

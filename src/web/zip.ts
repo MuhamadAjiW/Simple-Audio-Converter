@@ -1,5 +1,20 @@
+import { t } from "./i18n/translate.ts";
+
 /** A file inside a zip, by its name without folders. */
 export type Packed = { name: string; blob: Blob };
+
+/** A file that is not a zip, or a zip that cannot be read to its end. */
+class BadZip extends Error {
+  constructor(readonly damaged: boolean) {
+    super(damaged ? "damaged" : "not a zip file");
+  }
+}
+
+/** The notice for a zip that `unzip` could not read. */
+export function zipProblem(name: string, error: unknown): string {
+  if (!(error instanceof BadZip)) return t("{name} could not be read.", { name });
+  return error.damaged ? t("{name} is damaged.", { name }) : t("{name} is not a zip file.", { name });
+}
 
 const LOCAL = 0x04034b50;
 const CENTRAL = 0x02014b50;
@@ -37,7 +52,7 @@ export async function zip(files: Packed[]): Promise<Blob> {
     const name = encoder.encode(file.name);
     const crc = crc32(new Uint8Array(await file.blob.arrayBuffer()));
     const length = file.blob.size;
-    if (offset + 30 + name.length + length > 0xffffffff) throw new Error("Too much for one zip. Download the files one at a time.");
+    if (offset + 30 + name.length + length > 0xffffffff) throw new Error(t("Too much for one zip. Download the files one at a time."));
     const local = new DataView(new ArrayBuffer(30));
     local.setUint32(0, LOCAL, true);
     local.setUint16(4, 20, true);
@@ -80,7 +95,7 @@ export async function unzip(archive: Blob): Promise<Packed[]> {
     return await read(archive);
   } catch (error) {
     // A read past the end, as in a cut-off or zip64 archive, says so in words.
-    throw error instanceof RangeError ? new Error("is damaged") : error;
+    throw error instanceof RangeError ? new BadZip(true) : error;
   }
 }
 
@@ -88,14 +103,14 @@ async function read(archive: Blob): Promise<Packed[]> {
   const tail = new DataView(await archive.slice(Math.max(0, archive.size - 22 - 0xffff)).arrayBuffer());
   let end = -1;
   for (let at = tail.byteLength - 22; at >= 0 && end < 0; at--) if (tail.getUint32(at, true) === END) end = at;
-  if (end < 0) throw new Error("is not a zip file");
+  if (end < 0) throw new BadZip(false);
   const count = tail.getUint16(end + 10, true);
   const start = tail.getUint32(end + 16, true);
   const directory = new DataView(await archive.slice(start, start + tail.getUint32(end + 12, true)).arrayBuffer());
   const decoder = new TextDecoder();
   const files: Packed[] = [];
   for (let at = 0, index = 0; index < count; index++) {
-    if (directory.getUint32(at, true) !== CENTRAL) throw new Error("is damaged");
+    if (directory.getUint32(at, true) !== CENTRAL) throw new BadZip(true);
     const flags = directory.getUint16(at + 8, true);
     const method = directory.getUint16(at + 10, true);
     const packed = directory.getUint32(at + 20, true);

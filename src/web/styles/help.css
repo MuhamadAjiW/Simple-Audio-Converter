@@ -19,6 +19,10 @@
     color var(--duration-fast) var(--ease-out),
     transform var(--duration-fast) var(--ease-spring);
 }
+:where([dir="rtl"]) .help-button {
+  right: 20px;
+  left: auto;
+}
 .help-button:hover,
 :root:has(.help:popover-open) .help-button {
   color: var(--text);
@@ -39,6 +43,9 @@
   background: var(--surface);
   box-shadow: var(--shadow-panel);
   color: var(--text);
+}
+:where([dir="rtl"]) .help {
+  inset: auto 20px 82px auto;
 }
 .help:popover-open {
   animation: rise var(--duration-base) var(--ease-out);
@@ -65,7 +72,7 @@
   background: var(--fill);
   color: var(--text);
   font-size: var(--text-m);
-  text-align: left;
+  text-align: start;
   transition: background-color var(--duration-fast) var(--ease-out);
 }
 .link:hover {
@@ -83,7 +90,7 @@
   height: 18px;
 }
 .link small {
-  margin-left: auto;
+  margin-inline-start: auto;
   opacity: 0.75;
   font-size: var(--text-xs);
 }
