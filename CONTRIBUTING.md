@@ -28,7 +28,7 @@ Thanks for helping with Simple Audio Converter. Bug reports, ideas and pull requ
 ## Open the pull request
 
 - Fill in the template: why, what changes, how you checked it, and what you could not check.
-- Add screenshots for a change to the page, in both themes when colours change.
+- For a change someone using the app would see or do, fill in **Manual QA**: the steps you took, what you expected and what you saw, with a screenshot of each, in both themes when colours change. Add a short video when a still cannot show it, such as progress or a cancel. Upload them in the pull request; don't commit them.
 - CI must pass before review. Fix a failure at its cause and push again.
 - The maintainer reviews every pull request and is the only one who merges.
 

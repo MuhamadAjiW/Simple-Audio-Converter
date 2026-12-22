@@ -29,9 +29,9 @@ A rule holds what a check cannot see. It says what the reader is editing, then t
 | Skill                                                       | For                                            |
 | ----------------------------------------------------------- | ---------------------------------------------- |
 | [fix-bug](../.agents/skills/fix-bug/SKILL.md)               | Reproducing, tracing and fixing a defect       |
-| [verify-change](../.agents/skills/verify-change/SKILL.md)   | Proving a change in the running app            |
+| [verify-change](../.agents/skills/verify-change/SKILL.md)   | Proving a change in the running app, and its Manual QA |
 | [write-flow](../.agents/skills/write-flow/SKILL.md)         | Writing or changing a flow test                |
-| [open-pr](../.agents/skills/open-pr/SKILL.md)               | Committing, pushing and opening a pull request |
+| [open-pr](../.agents/skills/open-pr/SKILL.md)               | Committing, pushing and opening a draft pull request with its evidence |
 | [release](../.agents/skills/release/SKILL.md)               | Publishing a version to GitHub Releases        |
 | [capture-lesson](../.agents/skills/capture-lesson/SKILL.md) | Turning a mistake into a check or a rule       |
 
@@ -40,7 +40,7 @@ A rule holds what a check cannot see. It says what the reader is editing, then t
 | Agent                                    | Does                                                             |
 | ---------------------------------------- | ---------------------------------------------------------------- |
 | [code-reviewer](agents/code-reviewer.md) | Reviews a diff for defects, `/api` drift and unbacked claims     |
-| [qa](agents/qa.md)                       | Walks a changed journey in the running app and reports each step |
+| [qa](agents/qa.md)                       | Walks a changed journey in the running app and reports each step with a screenshot |
 
 An agent reviews work it did not write. It reports and changes nothing.
 
@@ -60,7 +60,7 @@ Both exit 0 on an error of their own, so a broken hook cannot stop work. A gate 
 | `biome ci .`            | A lint finding or unformatted code in TypeScript, CSS, HTML, JSON or Markdown               |
 | `bun run typecheck`     | A type error in `src/`, `scripts/`, `types/`, `test/` or `.claude/hooks/`                   |
 | `bun run check:deps`    | A dependency without an exact version, or Bun not pinned in `packageManager`                |
-| `bun run check:harness` | A malformed skill, rule or agent, a rule path that matches no file, a broken `.claude/skills` link, or a Markdown link to a missing file or heading |
+| `bun run check:harness` | A malformed skill, rule or agent, a rule path that matches no file, a broken `.claude/skills` link, a Markdown link to a missing file or heading, or an image or video outside `assets/`, `docs/screenshots/` and Android's `res/` |
 | `bun run check:flows`   | A test outside `test/flows/`, or a flow that sleeps, skips or finds an element by test id   |
 | `bun run check:android` | A Kotlin compile error or warning                                                           |
 
