@@ -45,8 +45,14 @@ test("a right-to-left language turns the page around", async ({ app, page }) => 
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
   const title = page.getByRole("heading", { name: ar["Before you start"] });
   await expect(title).toBeVisible();
-  const box = await title.boundingBox();
-  expect(box!.x + box!.width / 2).toBeGreaterThan(page.viewportSize()!.width / 2);
+  const gaps = await title.evaluate((heading) => {
+    const range = document.createRange();
+    range.selectNodeContents(heading);
+    const text = range.getBoundingClientRect();
+    const block = heading.getBoundingClientRect();
+    return { left: text.left - block.left, right: block.right - text.right };
+  });
+  expect(gaps.left).toBeGreaterThan(gaps.right);
 });
 
 test("the rail's language button opens the same picker once the app starts", async ({ app, page }) => {
