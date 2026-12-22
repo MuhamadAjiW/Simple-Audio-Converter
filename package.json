@@ -23,6 +23,7 @@
     "test:flows": "playwright test",
     "check:flows": "bun scripts/check-flows.ts",
     "strings": "bun scripts/strings.ts",
+    "translate": "bun scripts/translate.ts",
     "check:strings": "bun scripts/strings.ts --check"
   },
   "dependencies": {

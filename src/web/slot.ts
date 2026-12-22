@@ -82,7 +82,7 @@ export class Slot {
       this.state.phase === "ready"
         ? this.state.sound.name
         : this.state.phase === "recording"
-          ? t("Recording")
+          ? t("Recording…")
           : this.state.phase === "decoding"
             ? t("Reading…")
             : "";

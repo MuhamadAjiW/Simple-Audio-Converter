@@ -207,7 +207,7 @@ export class Sources {
     const reading = progress();
     const { label: one = "" } = this.el.dataset;
     if (count === 0) {
-      const right = this.recording ? t("Recording") : reading;
+      const right = this.recording ? t("Recording…") : reading;
       const label = h("div", "label", h("span", "", one), h("span", "", right));
       const body = this.recording ? h("div", "player recording", ...this.recording.parts) : this.buttons(h("div", "drop"));
       this.el.classList.remove("queue");
@@ -222,7 +222,7 @@ export class Sources {
     }
     const total = this.entries.reduce((sum, entry) => sum + entry.duration, 0);
     const summary = () =>
-      [plural(count, "{count} file", "{count} files"), clock(total), this.recording ? t("Recording") : progress()]
+      [plural(count, "{count} file", "{count} files"), clock(total), this.recording ? t("Recording…") : progress()]
         .filter(Boolean)
         .join(" · ");
     const rows = h("div", "rows", ...this.entries.map((entry) => this.row(entry)));
