@@ -45,12 +45,15 @@ Every page takes a list as well as one file. Choose or drop several recordings, 
 
 The files are made one at a time, and each appears as soon as it is ready. Skip one, cancel them all, or try a failed one again. Download each file on its own, or **Download all** in one zip; on Clean, the zip holds the speech and the background of every file.
 
+![The Convert page, with three recordings converted in the same voice](docs/screenshots/many.png)
+
 ## Why use it
 
 - **Private.** Everything runs on your computer or phone. Your text and your recordings never leave it.
 - **Offline.** After the first start, the app needs no internet connection. It contacts GitHub only when you choose **Check for updates**.
 - **Nothing to install.** Download one file and open it. On Android, the file is the app to install.
 - **Your GPU, if you have one.** On Windows, every page uses an NVIDIA, AMD or Intel graphics card when it can. On macOS, Speak uses the Apple GPU, on Linux, any Vulkan graphics card, and on Android, when you choose **GPU**, a Qualcomm Adreno GPU runs Speak's language model through OpenCL. Everything else runs on the processor.
+- **In your language.** The app is shown in 31 languages.
 - **Free and open source,** under the Apache License 2.0.
 
 ## Use it responsibly
@@ -113,7 +116,9 @@ Then pick a page from the bar on the left, or at the bottom on a phone, and go. 
 
 ### Language
 
-The globe button at the top right of the license and setup screens, and in the bar once the app starts, picks the language the app is shown in. It starts in your system's language when the app has it, and in English otherwise. There are 31 languages. A language model made the translations, and no person has checked them yet, so some words may read oddly. The license and the notices stay in English, and so do error messages that come from a model or a download.
+The globe button at the top right of the license and setup screens, and in the bar once the app starts, picks the language the app is shown in. It starts in your system's language when the app has it, and in English otherwise. There are 31 languages. Search them by a language's own name, its English name or its code. A language model made the translations, and no person has checked them yet, so some words may read oddly. The license and the notices stay in English, and so do error messages that come from a model or a download.
+
+![The language list, open from the bar beside the Speak page](docs/screenshots/language.png)
 
 ### Updates
 
