@@ -7,7 +7,7 @@ description: Commit, push and open or update a pull request as a draft with its 
 
 1. Work on a branch named for the change, such as `feat/whats-new` or `fix/setup-resume`, never on `main`.
 2. Run `bun run check`, and [verify the change](../verify-change/SKILL.md), with its Manual QA when the change is one a person sees or does.
-3. Before committing, read the staged files for screenshots, videos and reports. They stay in `test-results/`.
+3. Before committing, read the staged files for screenshots, videos and reports. They stay in `dist/qa/`.
 4. Commit with a conventional subject, `type(scope): summary`, and a body that says why. The Git hooks run the checks and commitlint; never skip them.
 5. Push, then open the pull request as a draft with `gh pr create --draft --body-file <body.md>`. Its title is a conventional subject too. Its body follows [the template](../../../.github/pull_request_template.md):
    - `## Why`: what the person using the app or working on it gains.

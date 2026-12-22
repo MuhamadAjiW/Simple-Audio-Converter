@@ -61,7 +61,7 @@ const media = /\.(png|jpe?g|gif|webp|svg|mp4|webm|mov)$/i;
 const mediaFolders = ["assets/", "docs/screenshots/", "android/app/src/main/res/"];
 for (const file of files) {
   if (media.test(file) && !mediaFolders.some((folder) => file.startsWith(folder)))
-    problems.push(`${file} is an image or a video outside the app's assets; attach it to the pull request and keep it in test-results/.`);
+    problems.push(`${file} is an image or a video outside the app's assets; attach it to the pull request and keep it in dist/qa/.`);
 }
 
 const prose = (path: string) => readFileSync(path, "utf8").replace(/```[\s\S]*?```/g, "");
