@@ -1,7 +1,23 @@
 /* The license, once, before the app. */
 /* Zoom scales viewport units too, so a height from the viewport divides by it. */
 .terms {
-  height: calc(100dvh / var(--zoom) - 76px);
+  height: calc(100dvh / var(--zoom) - 56px);
+}
+/* The license reaches as close to the window's bottom as its title is to the top. */
+main:has(> .terms:not([hidden])) {
+  padding-bottom: 28px;
+}
+@media (max-width: 720px) {
+  main:has(> .terms:not([hidden])) {
+    padding-bottom: 104px;
+  }
+  /* Before the license is accepted there is no bottom bar to leave room for. */
+  :root:has(.rail[hidden]) main:has(> .terms:not([hidden])) {
+    padding-bottom: 20px;
+  }
+  :root:has(.rail[hidden]) .terms {
+    height: calc(100dvh / var(--zoom) - 40px);
+  }
 }
 .terms .card {
   display: flex;
