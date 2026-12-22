@@ -1,5 +1,5 @@
 import type { Progress } from "../shared/api.ts";
-import { clock, fail, h, icon, iconButton, plural } from "./dom.ts";
+import { clock, fail, h, icon, iconButton, plural, refocus } from "./dom.ts";
 import { playButton } from "./player.ts";
 import { drawBars } from "./sound.ts";
 import type { View } from "./views.ts";
@@ -104,6 +104,11 @@ export class Batch {
     return this.active;
   }
 
+  /** Seconds spent running, over every run of the batch, retries included. */
+  get elapsed() {
+    return (this.took + (this.active ? performance.now() - this.began : 0)) / 1000;
+  }
+
   /** The sound each finished row made that the earlier list keeps. */
   get made(): Saved[] {
     return this.rows.filter((row) => row.phase === "done").map((row) => row.tracks[this.kind === "clean" ? 1 : 0]!);
@@ -202,6 +207,7 @@ export class Batch {
     if (row.phase === "waiting") {
       const remove = iconButton("close", `Remove ${item.name}`);
       remove.onclick = () => {
+        const index = this.rows.filter((each) => each.phase === "waiting").indexOf(row);
         this.rows.splice(this.rows.indexOf(row), 1);
         row.el.remove();
         this.steps.replaceChildren(...this.rows.map(() => h("span")));
@@ -210,6 +216,7 @@ export class Batch {
           else this.fill(each, each.phase === "running" ? 0 : 1);
         }
         this.render();
+        refocus(this.list, index);
       };
       const number = h("span", "number", String(this.rows.indexOf(row) + 1));
       el = h(

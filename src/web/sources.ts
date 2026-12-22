@@ -1,4 +1,4 @@
-import { clock, fail, h, icon, iconButton, plural } from "./dom.ts";
+import { clock, fail, h, icon, iconButton, plural, refocus } from "./dom.ts";
 import { Player, playButton } from "./player.ts";
 import { type Recording, record } from "./recorder.ts";
 import { decode, drawBars, type Sound } from "./sound.ts";
@@ -64,6 +64,7 @@ export class Sources {
   /** Reads each file, and each file inside a zip, into the list. */
   async add(files: File[]) {
     const queue: { name: string; from: string | null; blob: Blob }[] = [];
+    const notes: string[] = [];
     for (const file of files) {
       if (!isZip(file)) {
         queue.push({ name: file.name, from: null, blob: file });
@@ -72,7 +73,7 @@ export class Sources {
       try {
         for (const packed of await unzip(file)) queue.push({ ...packed, from: file.name });
       } catch (error) {
-        fail(`${file.name} ${(error as Error).message}.`);
+        notes.push(`${file.name} ${(error as Error).message}.`);
       }
     }
     const skipped: string[] = [];
@@ -91,8 +92,10 @@ export class Sources {
       }
     }
     this.reading = "";
-    if (skipped.length === 1) fail(`${skipped[0]} has no sound this app can read.`);
-    else if (skipped.length) fail(`Skipped ${skipped.length} files with no sound: ${skipped.join(", ")}`);
+    if (skipped.length === 1) notes.push(`${skipped[0]} has no sound this app can read.`);
+    else if (skipped.length) notes.push(`Skipped ${skipped.length} files with no sound: ${skipped.join(", ")}`);
+    // One notice for every file left out, so a later one doesn't hide an earlier one.
+    if (notes.length) fail(notes.join(" "));
     const only = last && this.entries.length === 1 && last.entry === this.entries[0] ? last.sound : null;
     if (last && !only) URL.revokeObjectURL(last.sound.url);
     await this.settle(only);
@@ -124,7 +127,10 @@ export class Sources {
         const mic = iconButton("microphone", "Record");
         mic.onclick = () => void this.record();
         const remove = iconButton("close", "Remove");
-        remove.onclick = () => void this.remove(this.entries[0]!);
+        remove.onclick = async () => {
+          await this.remove(this.entries[0]!);
+          refocus(this.el, 0);
+        };
         player.el.append(more, mic, remove, input);
         this.one = { sound, player, controls: [more, mic, remove] };
       }
@@ -214,7 +220,11 @@ export class Sources {
     const wave = h("div", "wave", bars);
     drawBars(wave, entry.peaks, [bars]);
     const remove = iconButton("close", `Remove ${entry.name}`);
-    remove.onclick = () => void this.remove(entry);
+    remove.onclick = async () => {
+      const index = this.entries.indexOf(entry);
+      await this.remove(entry);
+      refocus(this.el, index);
+    };
     // A render while recording would drop the recorder's Stop button.
     remove.disabled = this.busy;
     const from = entry.from ? [h("span", "from", entry.from)] : [];

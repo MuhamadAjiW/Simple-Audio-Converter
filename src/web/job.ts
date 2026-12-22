@@ -317,7 +317,8 @@ export class Job {
     if (!this.batch) return;
     this.batch.stop();
     this.batch.release();
-    for (const sound of this.batch.made) this.addEarlier(sound);
+    // Earlier puts each file on top, so the batch goes in last first to read in its own order.
+    for (const sound of [...this.batch.made].reverse()) this.addEarlier(sound);
     this.batch = null;
   }
 
@@ -488,7 +489,9 @@ export class Job {
               : "";
     if (this.run.phase !== "idle") {
       const what = this.run.phase === "batch" ? "Cancel all" : "Cancel";
-      this.button.replaceChildren(icon("stop"), `${what} · ${Math.floor((performance.now() - this.run.started) / 1000)} s`);
+      // A batch counts every run of it, as its card's clock does.
+      const seconds = this.run.phase === "batch" ? this.run.batch.elapsed : (performance.now() - this.run.started) / 1000;
+      this.button.replaceChildren(icon("stop"), `${what} · ${Math.floor(seconds)} s`);
       this.button.classList.add("cancel");
       this.button.disabled = false;
     } else {

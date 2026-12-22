@@ -51,6 +51,14 @@ export function fail(message: string) {
   toastTimer = window.setTimeout(() => (toast.hidden = true), 6000);
 }
 
+/** Gives focus back after the pressed control was removed: to the Remove button now at `index`, else the first control in `within`. */
+export function refocus(within: HTMLElement, index: number) {
+  const active = document.activeElement;
+  if (active && active !== document.body && active.isConnected) return;
+  const removes = [...within.querySelectorAll<HTMLButtonElement>('button[aria-label^="Remove"]:not(:disabled)')];
+  (removes[Math.min(index, removes.length - 1)] ?? within.querySelector<HTMLElement>("button:not(:disabled), textarea"))?.focus();
+}
+
 export function $<T extends Element = HTMLElement>(root: ParentNode, selector: string): T {
   return root.querySelector(selector) as T;
 }

@@ -23,13 +23,18 @@ test("several recordings and a zip of them make one list, files with no sound ar
   await expect(page.getByText("interviews.zip")).toBeVisible();
   await expect(page.getByRole("button", { name: "Clean 2" })).toBeEnabled();
 
-  await page.getByRole("button", { name: "Remove intro.wav" }).click();
+  await page.getByRole("button", { name: "Remove intro.wav" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("button", { name: "Remove", exact: true })).toBeFocused();
   await expect(page.getByRole("button", { name: "Clean", exact: true }).last()).toBeEnabled();
   await expect(page.getByRole("slider", { name: "Position in anna.wav" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Record", exact: true })).toBeVisible();
 
-  await choose(page, "Add files", [text("notes.txt", "not a recording")]);
-  await expect(page.getByRole("alert")).toContainText("notes.txt has no sound this app can read.");
+  await choose(page, "Add files", [
+    text("notes.txt", "not a recording"),
+    { ...text("broken.zip", "not a zip"), mimeType: "application/zip" },
+  ]);
+  await expect(page.getByRole("alert")).toContainText("broken.zip is not a zip file. notes.txt has no sound this app can read.");
   await expect(page.getByRole("button", { name: "Add files" })).toHaveCount(1);
 
   await choose(page, "Add files", [tone("outro.wav", 1)]);
