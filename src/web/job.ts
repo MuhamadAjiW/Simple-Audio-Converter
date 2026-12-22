@@ -1,10 +1,13 @@
 import type { Progress } from "../shared/api.ts";
 import { paragraphsOf } from "../shared/text.ts";
+import { Batch, type Item, type Saved } from "./batch.ts";
 import { $, clock, h, icon, iconButton, plural } from "./dom.ts";
-import { Compare, Player } from "./player.ts";
+import { Compare, Player, playButton } from "./player.ts";
 import { Slot } from "./slot.ts";
-import { claim, decode, drawBars, type Sound, soundOf, type Track } from "./sound.ts";
+import { decode, drawBars, type Sound, soundOf, type Track } from "./sound.ts";
+import { Sources } from "./sources.ts";
 import { state } from "./state.ts";
+import { Texts } from "./texts.ts";
 import type { View } from "./views.ts";
 
 /** A finished job: the sound it made and what the page shows beside it. */
@@ -23,22 +26,34 @@ const VOICE_SECONDS = 10;
 // The cleaning model's rate, so its input and output need no resampling.
 const CLEAN_RATE = 48000;
 
-type Run = { phase: "idle" } | { phase: "running"; controller: AbortController; started: number };
+type Run =
+  | { phase: "idle" }
+  | { phase: "running"; controller: AbortController; started: number }
+  | { phase: "batch"; batch: Batch; started: number };
+
+const verbs = { speak: "Speak", convert: "Convert", clean: "Clean" };
+
+/** A sound without its samples, which a result keeps once it no longer draws or mixes them. */
+const saved = ({ name, wav, url, peaks, duration }: Sound): Saved => ({ name, wav, url, peaks, duration });
+
+const stem = (name: string) => name.replace(/\.[^.]+$/, "") || "recording";
 
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
 /** One view's form, its running job, its latest result and the results before it. */
 export class Job {
   private run: Run = { phase: "idle" };
-  private readonly slots: Slot[];
+  private readonly slots: (Slot | Sources)[];
   private readonly text: HTMLTextAreaElement | null;
+  private readonly texts: Texts | null;
   private readonly button: HTMLButtonElement;
   private readonly outcome: HTMLElement;
   private readonly device: HTMLElement;
   private readonly earlier: HTMLElement;
   private readonly rail: HTMLElement;
   private current: { take: Take; stop: () => void } | null = null;
-  private count = 0;
+  private batch: Batch | null = null;
+  private made = 0;
 
   constructor(
     private readonly view: HTMLElement,
@@ -51,18 +66,25 @@ export class Job {
     this.device = $(view, ".device");
     this.earlier = $(view, ".earlier");
     this.rail = $(document, `.rail [data-go="${kind}"]`);
-    this.slots = [...form.querySelectorAll<HTMLElement>(".slot")].map(
-      (el) =>
-        new Slot(el, () => this.render(), {
-          used: el.dataset.name === "voice" ? VOICE_SECONDS : undefined,
-          rate: kind === "clean" ? CLEAN_RATE : undefined,
-        }),
+    const rate = kind === "clean" ? CLEAN_RATE : undefined;
+    this.slots = [...form.querySelectorAll<HTMLElement>(".slot")].map((el) =>
+      el.dataset.many
+        ? new Sources(el, () => this.render(), rate)
+        : new Slot(el, () => this.render(), { used: el.dataset.name === "voice" ? VOICE_SECONDS : undefined, rate }),
     );
-    form.oninput = () => this.render();
+    this.texts = this.text ? new Texts($(form, ".editor"), this.text, $(form, ".add-texts"), () => this.render()) : null;
+    form.oninput = () => {
+      this.texts?.render();
+      this.render();
+    };
     form.onsubmit = (event) => {
       event.preventDefault();
       if (this.run.phase === "running") this.run.controller.abort();
-      else {
+      else if (this.run.phase === "batch") this.run.batch.cancel();
+      else if (this.count > 1) {
+        this.texts?.commit();
+        this.startBatch();
+      } else {
         const inputs = this.inputs();
         if (inputs) void this.start(inputs);
       }
@@ -71,24 +93,33 @@ export class Job {
   }
 
   get running() {
-    return this.run.phase === "running";
+    return this.run.phase !== "idle";
+  }
+
+  /** How many files this job makes: one per text or recording in a list. */
+  private get count(): number {
+    if (this.texts?.listed) return this.texts.count;
+    const sources = this.slots.find((slot) => slot instanceof Sources);
+    return Math.max(1, sources?.entries.length ?? 0);
   }
 
   /** The slots this job sends: Speak with a voice made from a description sends none. */
-  private get needed(): Slot[] {
+  private get needed(): (Slot | Sources)[] {
     return this.kind === "speak" && state.settings.voice === "description" ? [] : this.slots;
   }
 
   /** Whether every input has something in it. */
   private complete(): boolean {
-    return (!this.text || Boolean(this.text.value.trim())) && this.needed.every((slot) => slot.sound);
+    const text = !this.text || this.texts?.listed || Boolean(this.text.value.trim());
+    return text && this.needed.every((slot) => slot.sound || (slot instanceof Sources && slot.entries.length > 1));
   }
 
   private inputs(): FormData | null {
     const body = new FormData();
     if (this.text) {
-      if (!this.text.value.trim()) return null;
-      body.set("text", this.text.value);
+      const text = this.texts?.listed ? (this.texts.entries[0]?.text ?? "") : this.text.value;
+      if (!text.trim()) return null;
+      body.set("text", text);
       body.set("settings", JSON.stringify(state.settings));
     }
     for (const slot of this.needed) {
@@ -100,6 +131,7 @@ export class Job {
   }
 
   private async start(inputs: FormData) {
+    this.retireBatch();
     const controller = new AbortController();
     const started = performance.now();
     const source = this.slots.find((slot) => slot.name === "source")?.sound;
@@ -109,21 +141,13 @@ export class Job {
     const card = this.runningCard();
     this.settle(() => this.outcome.replaceChildren(card.el));
     for (const job of state.jobs) job.render();
-    const poll = window.setInterval(async () => {
-      this.render();
-      try {
-        const progress = (await (await fetch("/api/progress")).json()) as Progress | null;
-        if (progress && this.run.phase === "running") card.update(progress);
-      } catch {}
-    }, 250);
+    const poll = this.poll((progress) => {
+      if (this.run.phase === "running") card.update(progress);
+    });
     try {
-      const response = await fetch(`/api/${this.kind}`, { method: "POST", body: inputs, signal: controller.signal });
-      if (!response.ok) throw new Error((await response.text()) || `Failed with status ${response.status}`);
-      this.count++;
-      const marks = (response.headers.get("x-marks") ?? "").split(",").filter(Boolean).map(Number);
-      const device = decodeURIComponent(response.headers.get("x-device") ?? "");
+      const { blob, marks, device } = await this.post(inputs, controller.signal);
+      this.made++;
       const seconds = (performance.now() - started) / 1000;
-      const blob = await response.blob();
       if (this.kind === "clean" && original) {
         const title = original.name.replace(/\.[^.]+$/, "") || "recording";
         const speech = await decode(blob, `${title}-speech.wav`, original.rate);
@@ -141,7 +165,7 @@ export class Job {
         return;
       }
       const base = this.kind === "speak" ? "speech" : "converted";
-      const name = this.count === 1 ? `${base}.wav` : `${base}-${this.count}.wav`;
+      const name = this.made === 1 ? `${base}.wav` : `${base}-${this.made}.wav`;
       const sound = await decode(blob, name);
       const tracks = original && [
         { label: "Original", sound: original },
@@ -160,6 +184,141 @@ export class Job {
       this.run = { phase: "idle" };
       for (const job of state.jobs) job.render();
     }
+  }
+
+  /** Sends one job and waits for the sound it made. */
+  private async post(inputs: FormData, signal: AbortSignal) {
+    const response = await fetch(`/api/${this.kind}`, { method: "POST", body: inputs, signal });
+    if (!response.ok) throw new Error((await response.text()) || `Failed with status ${response.status}`);
+    const marks = (response.headers.get("x-marks") ?? "").split(",").filter(Boolean).map(Number);
+    const device = decodeURIComponent(response.headers.get("x-device") ?? "");
+    return { blob: await response.blob(), marks, device };
+  }
+
+  /** Waits for the app to finish stopping a job that was skipped or cancelled, which it refuses to overlap. */
+  private async idle(signal: AbortSignal) {
+    for (let tries = 0; tries < 120 && !signal.aborted; tries++) {
+      const progress = (await (await fetch("/api/progress", { signal })).json()) as Progress | null;
+      if (!progress) return;
+      await new Promise((resolve) => setTimeout(resolve, 250));
+    }
+  }
+
+  /** Asks the app what the job has done, four times a second, until the returned timer is cleared. */
+  private poll(update: (progress: Progress) => void) {
+    return window.setInterval(async () => {
+      this.render();
+      try {
+        const progress = (await (await fetch("/api/progress")).json()) as Progress | null;
+        if (progress) update(progress);
+      } catch {}
+    }, 250);
+  }
+
+  private startBatch() {
+    const items = this.items();
+    if (!items.length) return;
+    this.retireBatch();
+    if (this.current) {
+      this.current.stop();
+      this.addEarlier(this.current.take.sound);
+      this.current = null;
+    }
+    const batch: Batch = new Batch(this.kind, items, () => void this.drive(batch));
+    this.batch = batch;
+    this.settle(() => this.outcome.replaceChildren(batch.el));
+    void this.drive(batch);
+  }
+
+  /** Runs the batch's waiting rows while it holds the app. */
+  private async drive(batch: Batch) {
+    if (this.run.phase !== "idle" || state.jobs.some((job) => job.running)) return;
+    this.run = { phase: "batch", batch, started: performance.now() };
+    for (const job of state.jobs) job.render();
+    const poll = this.poll((progress) => {
+      this.showDevice(progress.device);
+      batch.progress(progress);
+    });
+    try {
+      await batch.drain();
+    } finally {
+      clearInterval(poll);
+      this.run = { phase: "idle" };
+      for (const job of state.jobs) job.render();
+    }
+    // A row tried again while Cancel all was stopping the batch runs now.
+    if (this.batch === batch && batch.waiting) void this.drive(batch);
+  }
+
+  /** One item per text or recording, each sent with the voice and the settings as they are now. */
+  private items(): Item[] {
+    const names = new Set<string>();
+    // Two files of one name in a batch would overwrite each other in its zip.
+    const unique = (name: string) => {
+      let candidate = name;
+      for (let n = 2; names.has(candidate); n++) candidate = name.replace(/(\.[^.]+)$/, `-${n}$1`);
+      names.add(candidate);
+      return candidate;
+    };
+    const voice = this.needed.find((slot) => slot.name === "voice")?.upload() ?? null;
+    if (this.texts?.listed) {
+      const settings = JSON.stringify(state.settings);
+      return this.texts.entries.map((entry) => ({
+        name: entry.name,
+        from: entry.from,
+        detail: plural(paragraphsOf(entry.text).length, "paragraph", "paragraphs"),
+        make: async (signal) => {
+          const body = new FormData();
+          body.set("text", entry.text);
+          body.set("settings", settings);
+          if (voice) body.set("voice", voice, "voice.wav");
+          await this.idle(signal);
+          const { blob } = await this.post(body, signal);
+          const title =
+            entry.from === null && entry.name.startsWith("Typed text") ? entry.name.toLowerCase().replaceAll(" ", "-") : stem(entry.name);
+          return [saved(await decode(blob, unique(`${title}.wav`)))];
+        },
+      }));
+    }
+    const sources = this.slots.find((slot) => slot instanceof Sources);
+    return (sources?.entries ?? []).map((entry) => ({
+      name: entry.name,
+      from: entry.from,
+      detail: clock(entry.duration),
+      make: async (signal) => {
+        const title = stem(entry.name);
+        const original = await decode(entry.blob, `${title}.wav`, this.kind === "clean" ? CLEAN_RATE : undefined);
+        const body = new FormData();
+        body.set("source", original.wav, "source.wav");
+        if (voice) body.set("voice", voice, "voice.wav");
+        try {
+          await this.idle(signal);
+          const { blob } = await this.post(body, signal);
+          if (this.kind === "convert") return [saved(await decode(blob, unique(`${title}-converted.wav`)))];
+          const speech = await decode(blob, unique(`${title}-speech.wav`), original.rate);
+          const background = soundOf(
+            original.samples.map((value, at) => value - (speech.samples[at] ?? 0)),
+            original.rate,
+            unique(`${title}-background.wav`),
+          );
+          return [saved({ ...original, name: unique(`${title}.wav`) }), saved(speech), saved(background)];
+        } catch (error) {
+          URL.revokeObjectURL(original.url);
+          throw error;
+        } finally {
+          if (this.kind === "convert") URL.revokeObjectURL(original.url);
+        }
+      },
+    }));
+  }
+
+  /** Moves a finished batch's files to the earlier list. */
+  private retireBatch() {
+    if (!this.batch) return;
+    this.batch.stop();
+    this.batch.release();
+    for (const sound of this.batch.made) this.addEarlier(sound);
+    this.batch = null;
   }
 
   /** The card that shows the job's parts as they finish. */
@@ -231,7 +390,7 @@ export class Job {
 
   /** Shows a new result and moves the one before it to the earlier list. */
   private show(take: Take) {
-    if (this.current) this.addEarlier(this.current.take);
+    if (this.current) this.addEarlier(this.current.take.sound);
     this.current = null;
     this.present(take);
   }
@@ -283,35 +442,17 @@ export class Job {
     this.current = { take, stop };
   }
 
-  private addEarlier(take: Take) {
-    const audio = new Audio(take.sound.url);
-    const play = iconButton("play", `Play ${take.sound.name}`, true);
-    play.classList.add("play");
-    play.onclick = () => {
-      if (audio.paused) {
-        claim(audio);
-        void audio.play();
-      } else audio.pause();
-    };
-    audio.onplay = () => play.replaceChildren(icon("pause", true));
-    audio.onpause = () => play.replaceChildren(icon("play", true));
+  private addEarlier(sound: Saved) {
+    const { button } = playButton(sound.url, sound.name);
     const bars = h("div", "bars");
     const wave = h("div", "wave", bars);
-    drawBars(wave, take.sound.peaks, [bars]);
+    drawBars(wave, sound.peaks, [bars]);
     const download = h("a", "icon-button", icon("download"));
-    download.href = take.sound.url;
-    download.download = take.sound.name;
-    download.setAttribute("aria-label", `Download ${take.sound.name}`);
+    download.href = sound.url;
+    download.download = sound.name;
+    download.setAttribute("aria-label", `Download ${sound.name}`);
     download.title = "Download";
-    const row = h(
-      "div",
-      "row rise",
-      play,
-      h("span", "name", take.sound.name),
-      wave,
-      h("span", "time", clock(take.sound.duration)),
-      download,
-    );
+    const row = h("div", "row rise", button, h("span", "name", sound.name), wave, h("span", "time", clock(sound.duration)), download);
     $(this.earlier, ".rows").prepend(row);
     this.earlier.hidden = false;
   }
@@ -331,24 +472,31 @@ export class Job {
       $(counts, ".parts").textContent = `${plural(paragraphs.length, "paragraph", "paragraphs")} · ${plural(parts, "part", "parts")}`;
     }
     const slot = this.needed.find((each) => each.name === "voice");
+    const count = this.count;
     if (this.kind === "speak") $(this.view, '.slot[data-name="voice"]').hidden = !slot;
     $(this.view, ".actions .hint").textContent =
       this.kind === "convert"
-        ? "Keeps the words and timing, changes the voice"
+        ? count > 1
+          ? "Each recording in the same voice"
+          : "Keeps the words and timing, changes the voice"
         : this.kind === "clean"
           ? "Splits speech from everything else"
-          : slot?.sound && slot.sound.duration > VOICE_SECONDS
+          : slot instanceof Slot && slot.sound && slot.sound.duration > VOICE_SECONDS
             ? `Uses ${VOICE_SECONDS} s of the voice, from ${clock(slot.start)}`
-            : "";
-    if (this.run.phase === "running") {
-      this.button.replaceChildren(icon("stop"), `Cancel · ${Math.floor((performance.now() - this.run.started) / 1000)} s`);
+            : this.texts?.listed
+              ? "Each text becomes its own file"
+              : "";
+    if (this.run.phase !== "idle") {
+      const what = this.run.phase === "batch" ? "Cancel all" : "Cancel";
+      this.button.replaceChildren(icon("stop"), `${what} · ${Math.floor((performance.now() - this.run.started) / 1000)} s`);
       this.button.classList.add("cancel");
       this.button.disabled = false;
     } else {
-      this.button.replaceChildren({ speak: "Speak", convert: "Convert", clean: "Clean" }[this.kind]);
+      this.button.replaceChildren(count > 1 ? `${verbs[this.kind]} ${count}` : verbs[this.kind]);
       this.button.classList.remove("cancel");
       this.button.disabled = elsewhere || !this.complete();
     }
+    this.batch?.block(elsewhere);
     const again = this.outcome.querySelector<HTMLButtonElement>('[aria-label="Speak again"]');
     if (again) again.disabled = state.jobs.some((job) => job.running);
   }

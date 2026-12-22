@@ -161,7 +161,8 @@ class Server(private val context: Context, private val events: Events) {
         val name = (request.query["name"] ?: "audio.wav").replace(Regex("[/\\\\]"), "_")
         val values = ContentValues().apply {
             put(MediaStore.Downloads.DISPLAY_NAME, name)
-            put(MediaStore.Downloads.MIME_TYPE, "audio/wav")
+            // A batch's zip goes to Downloads as a zip, not as audio.
+            put(MediaStore.Downloads.MIME_TYPE, if (name.endsWith(".zip", ignoreCase = true)) "application/zip" else "audio/wav")
         }
         val resolver = context.contentResolver
         val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)

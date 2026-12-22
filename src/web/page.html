@@ -89,7 +89,7 @@
           <div class="card slot" data-name="voice" data-label="Voice sample"></div>
           <div class="actions">
             <span class="hint"></span>
-            <span class="go"><button type="button" class="icon-button gear" aria-label="Speech settings" title="Speech settings" aria-expanded="false" aria-controls="sheet"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z" /></svg></button><button class="run" type="submit">Speak</button></span>
+            <span class="go"><button type="button" class="icon-button add-texts" aria-label="Add text files" title="Add text files"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 3.5h7l4 4v12.5a.5.5 0 0 1-.5.5h-10.5a.5.5 0 0 1-.5-.5V4a.5.5 0 0 1 .5-.5ZM14 3.5V8h4M9 12h6M9 15.5h6" /></svg></button><button type="button" class="icon-button gear" aria-label="Speech settings" title="Speech settings" aria-expanded="false" aria-controls="sheet"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z" /></svg></button><button class="run" type="submit">Speak</button></span>
           </div>
         </form>
         <div class="side">
@@ -101,7 +101,7 @@
       <section class="view" data-view="convert" hidden>
         <header class="head"><h1>Convert</h1><span class="device" hidden></span></header>
         <form class="job" data-job="convert">
-          <div class="card slot" data-name="source" data-label="Recording"></div>
+          <div class="card slot" data-name="source" data-label="Recording" data-many="Recordings"></div>
           <div class="card slot" data-name="voice" data-label="Voice sample"></div>
           <div class="actions"><span class="hint"></span><button class="run" type="submit">Convert</button></div>
         </form>
@@ -114,7 +114,7 @@
       <section class="view" data-view="clean" hidden>
         <header class="head"><h1>Clean</h1><span class="device" hidden></span></header>
         <form class="job" data-job="clean">
-          <div class="card slot" data-name="source" data-label="Recording or video"></div>
+          <div class="card slot" data-name="source" data-label="Recording or video" data-many="Recordings or videos"></div>
           <div class="actions"><span class="hint"></span><button class="run" type="submit">Clean</button></div>
         </form>
         <div class="side">

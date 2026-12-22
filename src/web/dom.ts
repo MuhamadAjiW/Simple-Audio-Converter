@@ -9,6 +9,10 @@ const paths = {
   refresh: '<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4v4.5H15"/>',
   check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
   alert: '<path d="M12 7v6M12 16.5v.2"/>',
+  warning: '<circle cx="12" cy="12" r="8.5"/><path d="M12 8v5M12 16.5v.2"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  text: '<path d="M7 3.5h7l4 4v12.5a.5.5 0 0 1-.5.5h-10.5a.5.5 0 0 1-.5-.5V4a.5.5 0 0 1 .5-.5ZM14 3.5V8h4M9 12h6M9 15.5h6"/>',
+  spinner: '<path d="M12 3.5a8.5 8.5 0 1 1-8.5 8.5"/>',
 };
 
 export function icon(name: keyof typeof paths, filled = false): SVGSVGElement {

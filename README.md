@@ -39,6 +39,12 @@ Drop in a recording or a video and get three tracks back: the original audio, th
 
 ![The Clean page, with a video split into three tracks](docs/screenshots/clean.png)
 
+### Many files at once
+
+Every page takes a list as well as one file. Choose or drop several recordings, a zip of them, or record one after another, and Convert or Clean runs each of them in turn. On Speak, **Add text files** takes `.txt` and `.md` files or a zip of them, and **Type another** adds what you type next. Each text becomes its own file, in the same voice and settings. Files with no sound or no text are skipped, and the app says which.
+
+The files are made one at a time, and each appears as soon as it is ready. Skip one, cancel them all, or try a failed one again. Download each file on its own, or **Download all** in one zip; on Clean, the zip holds the speech and the background of every file.
+
 ## Why use it
 
 - **Private.** Everything runs on your computer or phone. Your text and your recordings never leave it.
