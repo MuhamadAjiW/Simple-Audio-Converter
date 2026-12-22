@@ -139,6 +139,10 @@ class MainActivity : Activity() {
             override fun saved(name: String) {
                 current?.let { it.runOnUiThread { Toast.makeText(it, "Saved $name to Downloads", Toast.LENGTH_SHORT).show() } }
             }
+
+            override fun notSaved(name: String) {
+                current?.let { it.runOnUiThread { Toast.makeText(it, "Could not save $name", Toast.LENGTH_LONG).show() } }
+            }
         }
 
         private fun server(activity: MainActivity): Server =
