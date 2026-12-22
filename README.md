@@ -161,7 +161,7 @@ bun run voxcpm   # builds voxcpm2-cli for macOS, Windows, Linux and Android into
 bun run dev      # opens the window; add --browser to use the browser instead
 bun run check    # lint, types, pinned dependencies, the agent harness, the page's English list and the Android compile
 bun run strings  # updates src/web/i18n/en.json, the English every translation starts from
-bun run translate -- --url http://127.0.0.1:8080  # translates the new or changed English with a model behind an OpenAI-compatible API
+bun run translate -- --url http://127.0.0.1:8080  # translates English that has no translation yet, with a local model behind an OpenAI-compatible API
 bun run test:flows  # drives the page in Chrome, with GitHub and the model hosts faked
 ```
 

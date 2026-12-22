@@ -1,4 +1,4 @@
-// Translates the page's English strings with a model behind any OpenAI-compatible chat API, such as a local llama.cpp server.
+// Translates the page's English that has no translation yet, with a local model behind an OpenAI-compatible chat API.
 // Usage: bun scripts/translate.ts --url http://127.0.0.1:8080 [--model name] [code ...]
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -19,7 +19,7 @@ const flag = (name: string) => {
   const at = args.indexOf(`--${name}`);
   return at < 0 ? undefined : args.splice(at, 2)[1];
 };
-const url = (flag("url") ?? process.env.TRANSLATE_URL)?.replace(/\/+$/, "");
+const url = (flag("url") ?? process.env.TRANSLATE_URL)?.replace(/\/+$/, "").replace(/\/v1$/, "");
 let model = flag("model") ?? process.env.TRANSLATE_MODEL;
 if (!url) throw new Error("Give the model server's address with --url or TRANSLATE_URL.");
 const wanted = args.length ? args : languages.map(({ code }) => code).filter((code) => code !== "en");
@@ -217,6 +217,7 @@ for (const { code, english } of targets) {
     Object.entries(saved).filter(([key, value]) => key in en && !problem(code, key, value)),
   );
   let missing = Object.keys(en).filter((key) => !(key in done));
+  const fresh = new Set(missing);
   for (let round = 1; missing.length && round <= 3; round++) {
     console.log(`${english}: ${missing.length} strings, round ${round}`);
     const answers = await ask(code, missing).catch((error: Error) => {
@@ -232,7 +233,7 @@ for (const { code, english } of targets) {
   }
   // A glitch in a long answer leaves a hyphen the English lacks; the same text asked alone comes back whole.
   const joined = (text: string) => /\p{L}-\p{L}/u.test(text);
-  for (const key of Object.keys(done).filter((key) => key in en && !sources(en[key]!).some(joined))) {
+  for (const key of Object.keys(done).filter((key) => fresh.has(key) && !sources(en[key]!).some(joined))) {
     const value = done[key]!;
     if (!(typeof value === "string" ? [value] : Object.values(value)).some(joined)) continue;
     const alone = (await ask(code, [key]).catch(() => ({}) as Record<string, unknown>))[key];
@@ -266,3 +267,4 @@ writeFileSync(
     "",
   ].join("\n"),
 );
+Bun.spawnSync(["bun", "x", "biome", "check", "--write", join(folder, "index.ts")], { cwd: root });

@@ -1,3 +1,5 @@
+import ar from "../../src/web/i18n/locales/ar.json" with { type: "json" };
+import de from "../../src/web/i18n/locales/de.json" with { type: "json" };
 import { expect, test } from "../support/app.ts";
 
 test("the language picker opens from the license screen, searches, and closes with Escape", async ({ app, page }) => {
@@ -28,10 +30,10 @@ test("a chosen language changes the page, and comes back after a reload", async 
   await page.getByRole("combobox", { name: "Search languages" }).fill("german");
   await page.getByRole("combobox", { name: "Search languages" }).press("Enter");
   await expect(page.locator("html")).toHaveAttribute("lang", "de");
-  await expect(page.getByRole("heading", { name: "Before you start" })).toBeHidden();
+  await expect(page.getByRole("heading", { name: de["Before you start"] })).toBeVisible();
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("lang", "de");
-  await expect(page.getByRole("heading", { name: "Before you start" })).toBeHidden();
+  await expect(page.getByRole("heading", { name: de["Before you start"] })).toBeVisible();
   await expect(page.getByRole("button", { name: /Deutsch/ })).toBeVisible();
 });
 
@@ -41,7 +43,10 @@ test("a right-to-left language turns the page around", async ({ app, page }) => 
   await page.getByRole("combobox", { name: "Search languages" }).fill("arabic");
   await page.getByRole("combobox", { name: "Search languages" }).press("Enter");
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
-  await expect(page.locator("html")).toHaveAttribute("lang", "ar");
+  const title = page.getByRole("heading", { name: ar["Before you start"] });
+  await expect(title).toBeVisible();
+  const box = await title.boundingBox();
+  expect(box!.x + box!.width / 2).toBeGreaterThan(page.viewportSize()!.width / 2);
 });
 
 test("the rail's language button opens the same picker once the app starts", async ({ app, page }) => {
