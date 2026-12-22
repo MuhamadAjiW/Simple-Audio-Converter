@@ -277,3 +277,28 @@ export class Compare {
     this.time.replaceChildren(h("b", "", clock(at)), ` / ${clock(this.duration)}`);
   }
 }
+
+/** A row's play button: it plays one sound, and stops any other. */
+export function playButton(url: string, name: string): { button: HTMLButtonElement; stop: () => void } {
+  const audio = new Audio(url);
+  audio.preload = "none";
+  const button = h("button", "icon-button play", icon("play", true));
+  button.type = "button";
+  button.setAttribute("aria-label", `Play ${name}`);
+  button.title = "Play";
+  button.onclick = () => {
+    if (audio.paused) {
+      claim(audio);
+      void audio.play();
+    } else audio.pause();
+  };
+  audio.onplay = () => {
+    button.replaceChildren(icon("pause", true));
+    button.setAttribute("aria-label", `Pause ${name}`);
+  };
+  audio.onpause = () => {
+    button.replaceChildren(icon("play", true));
+    button.setAttribute("aria-label", `Play ${name}`);
+  };
+  return { button, stop: () => audio.pause() };
+}

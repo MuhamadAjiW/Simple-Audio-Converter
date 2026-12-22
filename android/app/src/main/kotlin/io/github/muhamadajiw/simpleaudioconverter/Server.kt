@@ -9,6 +9,7 @@ import io.github.muhamadajiw.simpleaudioconverter.core.readWav
 import org.json.JSONObject
 import java.io.File
 import java.io.FileNotFoundException
+import java.io.IOException
 import java.security.MessageDigest
 
 /** The page's API on the phone, the same routes the desktop app serves. */
@@ -16,6 +17,7 @@ class Server(private val context: Context, private val events: Events) {
     interface Events {
         fun quit()
         fun saved(name: String)
+        fun notSaved(name: String)
     }
 
     private class BadRequest(message: String) : Exception(message)
@@ -161,12 +163,25 @@ class Server(private val context: Context, private val events: Events) {
         val name = (request.query["name"] ?: "audio.wav").replace(Regex("[/\\\\]"), "_")
         val values = ContentValues().apply {
             put(MediaStore.Downloads.DISPLAY_NAME, name)
-            put(MediaStore.Downloads.MIME_TYPE, "audio/wav")
+            // A batch's zip goes to Downloads as a zip, not as audio.
+            put(MediaStore.Downloads.MIME_TYPE, if (name.endsWith(".zip", ignoreCase = true)) "application/zip" else "audio/wav")
+            put(MediaStore.Downloads.IS_PENDING, 1)
         }
         val resolver = context.contentResolver
         val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
-            ?: return Response.text(500, "The Downloads folder could not be written")
-        resolver.openOutputStream(uri)?.use { it.write(request.body) }
+        if (uri == null) {
+            events.notSaved(name)
+            return Response.text(500, "The Downloads folder could not be written")
+        }
+        try {
+            resolver.openOutputStream(uri)?.use { request.copyBody(it) } ?: throw IOException("The Downloads folder could not be written")
+            resolver.update(uri, ContentValues().apply { put(MediaStore.Downloads.IS_PENDING, 0) }, null, null)
+        } catch (error: Exception) {
+            // A half-written file would look like a finished download.
+            resolver.delete(uri, null, null)
+            events.notSaved(name)
+            return Response.text(500, error.message ?: "The file could not be saved")
+        }
         events.saved(name)
         return Response.empty
     }

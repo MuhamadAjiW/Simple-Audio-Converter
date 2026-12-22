@@ -1,0 +1,248 @@
+/* Several recordings or texts as a list, and the batch that runs them one after another. */
+.slot.queue {
+  padding: 14px 14px 12px;
+}
+.slot.queue > .label {
+  padding: 0 8px;
+}
+.queue .rows,
+.texts .rows {
+  display: flex;
+  max-height: 320px;
+  flex-direction: column;
+  gap: 2px;
+  overflow: auto;
+}
+.queue .row .wave {
+  width: 96px;
+}
+.texts .rows {
+  margin: 0 -8px 8px;
+}
+.add {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+  padding: 10px;
+  border: 1.5px dashed var(--fill-strong);
+  border-radius: var(--radius-card);
+  background: var(--fill);
+  transition:
+    border-color var(--duration-fast) var(--ease-out),
+    background-color var(--duration-fast) var(--ease-out);
+}
+.add .button {
+  height: 36px;
+}
+.add .hint {
+  margin-left: auto;
+  padding-right: 6px;
+}
+.add.over,
+.editor.over {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 8%, var(--fill));
+}
+.editor > .add {
+  margin: 0 0 16px;
+}
+.add.recording {
+  border-style: solid;
+  border-color: transparent;
+}
+.add.recording .wave {
+  height: 36px;
+}
+
+/* A file that came out of a zip names the zip. */
+.row .from {
+  max-width: 160px;
+  flex-shrink: 0;
+  overflow: hidden;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--fill);
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  line-height: 16px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.row.text {
+  height: auto;
+  min-height: 56px;
+  padding: 8px;
+}
+.row .doc {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  place-items: center;
+  border-radius: var(--radius-control);
+  background: var(--fill);
+  color: var(--text-muted);
+}
+.row .doc svg {
+  width: 18px;
+  height: 18px;
+}
+.row .what {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+}
+.row .what > * {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.row .what small {
+  color: var(--text-muted);
+  font-size: var(--text-s);
+  line-height: 18px;
+}
+
+/* A batch's list starts at the top of the results panel, where a single result is centred. */
+.side .outcome:has(> .batch) {
+  justify-content: flex-start;
+}
+.batch {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+}
+.batch .result-head {
+  margin-bottom: 4px;
+}
+.batch .steps {
+  margin: 4px 0 12px;
+}
+.steps span.fault::before {
+  background: var(--error);
+}
+.batch .rows {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0 -10px;
+  overflow: auto;
+}
+.batch .row .wave,
+.row .mini {
+  width: 120px;
+}
+.row .state,
+.row .why {
+  flex-shrink: 0;
+  color: var(--text-muted);
+  font-size: var(--text-s);
+  line-height: 18px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.row .detail {
+  width: 120px;
+  text-align: right;
+}
+.row.waiting .name {
+  color: var(--text-muted);
+}
+.row .number,
+.row .spinner,
+.row .badge {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  place-items: center;
+  color: var(--text-muted);
+  font-size: var(--text-s);
+}
+.row .spinner {
+  color: var(--accent);
+}
+.row .spinner svg {
+  animation: spin 1.2s linear infinite;
+}
+.row.current {
+  background: var(--fill);
+}
+.row .mini {
+  height: 6px;
+  flex-shrink: 0;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--fill-strong);
+}
+.row .mini i {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent);
+  transition: width var(--duration-slow) var(--ease-out);
+}
+.row.fault .name,
+.row.fault .badge,
+.row.fault .why {
+  color: var(--error);
+}
+.row .why {
+  max-width: 50%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.batch .now {
+  flex-shrink: 0;
+}
+.batch-foot {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+.batch-foot .hint {
+  margin-right: auto;
+}
+
+@media (max-width: 720px) {
+  .queue .row .wave,
+  .batch .row .wave,
+  .row .detail,
+  .add .hint,
+  .batch-foot .hint {
+    display: none;
+  }
+  .row .mini {
+    width: 64px;
+  }
+  .row .from {
+    max-width: 90px;
+  }
+  .batch .rows {
+    margin: 0 -8px;
+  }
+}
+
+/* Side by side, the editor fits the window, so a long list of texts scrolls inside it. */
+@media (min-width: 1100px) {
+  .editor > .texts {
+    display: flex;
+    min-height: 0;
+    flex-shrink: 1;
+    flex-direction: column;
+  }
+  .editor > .texts .rows {
+    min-height: 56px;
+    flex-shrink: 1;
+  }
+}

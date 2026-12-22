@@ -4,6 +4,7 @@ import java.io.BufferedInputStream
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.io.InputStream
+import java.io.OutputStream
 import java.net.InetAddress
 import java.net.ServerSocket
 import java.net.Socket
@@ -15,11 +16,54 @@ class Request(
     val path: String,
     val query: Map<String, String>,
     val headers: Map<String, String>,
-    val body: ByteArray,
+    private val length: Long,
     private val input: InputStream,
 ) {
+    private var used = false
+
+    /** The body, read into memory the first time a route asks for it. */
+    val body: ByteArray by lazy {
+        used = true
+        if (length > Int.MAX_VALUE - 8) throw IOException("The upload is too large")
+        val bytes = ByteArray(length.toInt())
+        var read = 0
+        while (read < bytes.size) {
+            val count = input.read(bytes, read, bytes.size - read)
+            if (count < 0) throw IOException("The upload stopped early")
+            read += count
+        }
+        bytes
+    }
+
+    /** Copies the body to `output` a piece at a time, so a large upload never sits in memory whole. */
+    fun copyBody(output: OutputStream) {
+        used = true
+        val buffer = ByteArray(1 shl 16)
+        var left = length
+        while (left > 0) {
+            val count = input.read(buffer, 0, minOf(buffer.size.toLong(), left).toInt())
+            if (count < 0) throw IOException("The upload stopped early")
+            output.write(buffer, 0, count)
+            left -= count
+        }
+    }
+
+    /** Reads past a body no route asked for, so the reply is not cut off by an unread upload. */
+    fun skipBody() {
+        if (used) return
+        used = true
+        var left = length
+        while (left > 0) {
+            val count = input.skip(left)
+            if (count <= 0) return
+            left -= count
+        }
+    }
+
     /** Calls `action` once the page drops the connection, as it does when a job is cancelled. */
     fun onClose(action: () -> Unit) {
+        // The watch reads past the body, so the body is read first.
+        body
         thread(isDaemon = true) {
             try {
                 if (input.read() == -1) action()
@@ -73,11 +117,16 @@ class HttpServer(private val handle: (Request) -> Response) {
     private fun serve(client: Socket) {
         client.use {
             val input = BufferedInputStream(client.getInputStream())
+            var request: Request? = null
             val response = try {
-                val request = read(input) ?: return
+                request = read(input) ?: return
                 handle(request)
             } catch (error: Exception) {
                 Response.text(500, error.message ?: error.toString())
+            }
+            try {
+                request?.skipBody()
+            } catch (_: IOException) {
             }
             write(client, response)
         }
@@ -91,19 +140,11 @@ class HttpServer(private val handle: (Request) -> Response) {
             it.substringBefore(':').trim().lowercase() to it.substringAfter(':').trim()
         }
         val length = headers["content-length"]?.toLongOrNull() ?: 0
-        if (length > Int.MAX_VALUE - 8) throw IOException("The upload is too large")
-        val body = ByteArray(length.toInt())
-        var read = 0
-        while (read < body.size) {
-            val count = input.read(body, read, body.size - read)
-            if (count < 0) throw IOException("The upload stopped early")
-            read += count
-        }
         val path = URLDecoder.decode(target.substringBefore('?'), "UTF-8")
         val query = target.substringAfter('?', "").split('&').filter { '=' in it }.associate {
             URLDecoder.decode(it.substringBefore('='), "UTF-8") to URLDecoder.decode(it.substringAfter('='), "UTF-8")
         }
-        return Request(method, path, query, headers, body, input)
+        return Request(method, path, query, headers, length, input)
     }
 
     private fun readHead(input: InputStream): String? {
